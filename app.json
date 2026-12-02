@@ -22,7 +22,11 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "org.jaliscocomovamos.app",
-      "versionCode": 1
+      "versionCode": 1,
+      "permissions": [
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -59,6 +63,12 @@
         }
       ]
     ],
-    "description": "Datos de la Encuesta Bienestar de Jóvenes AMG 2026 de Jalisco Cómo Vamos: explora, compara, participa y dona."
+    "description": "Datos de la Encuesta Bienestar de Jóvenes AMG 2026 de Jalisco Cómo Vamos: explora, compara, participa y dona.",
+    "extra": {
+      "eas": {
+        "projectId": "98af6610-a7a6-4944-b4d7-a8d6bd78b5e3"
+      }
+    },
+    "owner": "genarom"
   }
 }
