@@ -1,5 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useNavigation, type ParamListBase } from '@react-navigation/native';
+import { useCallback } from 'react';
+import { useFocusEffect, useNavigation, type ParamListBase } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Hero from '../components/Hero';
 import { useAppState } from '../context/AppStateContext';
@@ -10,7 +11,12 @@ import { colors, tabTheme } from '../theme/colors';
 
 export default function ParticipateScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<ParamListBase>>();
-  const { completedSurveyIds } = useAppState();
+  const { completedSurveyIds, refreshCompletions } = useAppState();
+  // Al enfocar, sincroniza las encuestas respondidas desde el servidor (también en otros dispositivos).
+  useFocusEffect(useCallback(() => {
+    void refreshCompletions().catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []));
   const theme = tabTheme.participar;
 
   const catalog = useFocusedData(loadSurveys);

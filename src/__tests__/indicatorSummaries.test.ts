@@ -50,4 +50,23 @@ describe('indicatorSummaries (offline AMG 2026 & buildStats)', () => {
     expect(tecRes.origin).toBe('unavailable');
     expect(tecRes.reason).toBe('tec-requires-connection');
   });
+
+  it('excludes "No sabe" and "No aplica" from n, average and positive share', () => {
+    const stats = buildStats('Q_16', DEFAULT_FILTER, [
+      { code: 1, label: 'Nada segura(o)', count: 10, pct: 0, isPositive: false },
+      { code: 5, label: 'Totalmente segura(o)', count: 30, pct: 0, isPositive: true },
+      { code: 6, label: 'No aplica (No es estudiante)', count: 60, pct: 0, isPositive: true },
+      { code: 7, label: 'No sabe/No contestó', count: 5, pct: 0, isPositive: true },
+    ]);
+    expect(stats.n).toBe(40);
+    expect(stats.excludedCount).toBe(65);
+    expect(stats.positivePct).toBe(75);
+    expect(stats.average).toBe(4);
+    expect(stats.series).toHaveLength(2);
+  });
+
+  it('offline Q_16 sample matches the published sample (only students)', () => {
+    const stats = getOfflineStats('Q_16', DEFAULT_FILTER);
+    expect(stats?.n).toBeLessThan(600);
+  });
 });

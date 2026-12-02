@@ -8,6 +8,12 @@ import { askAssistant, AskError } from '../services/askClient';
 
 jest.mock('@react-navigation/native', () => ({
   useRoute: () => ({ params: { tab: 'inicio' } }),
+  useNavigation: () => ({ getParent: () => undefined, dispatch: jest.fn() }),
+  CommonActions: { reset: jest.fn() },
+}));
+
+jest.mock('../context/AppStateContext', () => ({
+  useAppState: () => ({ userMode: 'user' }),
 }));
 
 jest.mock('../services/askClient', () => {

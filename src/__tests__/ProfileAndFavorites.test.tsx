@@ -49,7 +49,8 @@ describe('ProfileScreen & FavoritesScreen', () => {
     );
 
     expect(screen.getByText('Invitado')).toBeTruthy();
-    expect(screen.getByText('Modo invitado (sin cuenta)')).toBeTruthy();
+    expect(screen.getByText('Invitado')).toBeTruthy();
+    expect(screen.getByText('Iniciar sesión o crear cuenta')).toBeTruthy();
 
     fireEvent.press(screen.getByText('Mis favoritos'));
     expect(mockPush).toHaveBeenCalledWith('favoritos', { tab: 'perfil' });
@@ -63,8 +64,8 @@ describe('ProfileScreen & FavoritesScreen', () => {
       </AppStateProvider>
     );
 
-    expect(screen.getByText('Mi Perfil')).toBeTruthy();
-    expect(screen.getByText('aaron@tec.mx · 🎓 Verificado TEC')).toBeTruthy();
+    expect(screen.getByText('aaron@tec.mx')).toBeTruthy();
+    expect(screen.getByText('🎓 Comunidad Tec verificada')).toBeTruthy();
     expect(screen.getByText('1')).toBeTruthy();
   });
 

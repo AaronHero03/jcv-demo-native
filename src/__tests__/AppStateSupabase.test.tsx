@@ -146,7 +146,7 @@ describe('AppStateContext Supabase DB writes (profiles & favorites)', () => {
     warnSpy.mockRestore();
   });
 
-  it('loads remote profile and favorites on signInWithPassword and updates is_tec_verified on signUp', async () => {
+  it('loads remote profile and favorites on signIn; signUp never writes the role from the client', async () => {
     const { result } = await renderHook(() => useAppState(), { wrapper });
 
     await act(async () => {
@@ -163,19 +163,25 @@ describe('AppStateContext Supabase DB writes (profiles & favorites)', () => {
       expect(res.ok).toBe(true);
     });
 
-    expect(mockUpdate).toHaveBeenCalledWith({ is_tec_verified: true });
-    expect(mockUpdateEq).toHaveBeenCalledWith('id', 'uid-123');
+    // El rol Tec lo asigna la base de datos solo con correo confirmado (MASVS-AUTH).
+    expect(mockUpdate).not.toHaveBeenCalled();
   });
 
-  it('updates only is_tec_verified (without role escalation) on verifyTecEmail', async () => {
+  it('rejects weak passwords before calling Supabase', async () => {
+    const { result } = await renderHook(() => useAppState(), { wrapper });
+    await act(async () => {
+      const res = await result.current.signUpWithPassword('nuevo@tec.mx', 'abc');
+      expect(res.ok).toBe(false);
+    });
+  });
+
+  it('verifyTecEmail never escalates privileges in the database', async () => {
     const { result } = await renderHook(() => useAppState(), { wrapper });
 
     await act(async () => {
       result.current.verifyTecEmail('aaron@tec.mx');
     });
 
-    expect(mockFrom).toHaveBeenCalledWith('profiles');
-    expect(mockUpdate).toHaveBeenCalledWith({ is_tec_verified: true });
-    expect(mockUpdateEq).toHaveBeenCalledWith('id', 'uid-123');
+    expect(mockUpdate).not.toHaveBeenCalled();
   });
 });

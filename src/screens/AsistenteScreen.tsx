@@ -10,7 +10,10 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useRoute, type ParamListBase, type RouteProp } from '@react-navigation/native';
+import { useNavigation, useRoute, type NavigationProp, type ParamListBase, type RouteProp } from '@react-navigation/native';
+import { useAppState } from '../context/AppStateContext';
+import { isSupabaseConfigured } from '../lib/supabase';
+import { resetToWelcome } from '../navigation/resetToWelcome';
 import { askAssistant, MAX_QUESTION_LENGTH, messageForAskError } from '../services/askClient';
 import { colors, tabTheme, type TabId } from '../theme/colors';
 
@@ -42,6 +45,8 @@ export default function AsistenteScreen() {
   const route = useRoute<RouteProp<ParamListBase>>();
   const tab = ((route.params as { tab?: TabId } | undefined)?.tab ?? 'inicio') as TabId;
   const theme = tabTheme[tab];
+  const navigation = useNavigation<NavigationProp<ParamListBase>>();
+  const { userMode } = useAppState();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
@@ -66,6 +71,27 @@ export default function AsistenteScreen() {
       setSending(false);
     }
   };
+
+  // El asistente consume cuota de IA: requiere una sesión real (el servidor también lo exige).
+  if (isSupabaseConfigured && userMode !== 'user') {
+    return (
+      <View style={[styles.screen, styles.gate]}>
+        <View style={[styles.intro, { borderColor: theme.color }]}>
+          <Text style={styles.introTitle}>🎙️ Asistente de datos JCV</Text>
+          <Text style={styles.introText}>
+            Inicia sesión para preguntarle al asistente sobre la encuesta Bienestar de Jóvenes AMG 2026.
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => resetToWelcome(navigation)}
+            style={[styles.gateBtn, { backgroundColor: colors.navy }]}
+          >
+            <Text style={styles.gateBtnText}>Iniciar sesión</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <KeyboardAvoidingView
@@ -165,6 +191,9 @@ export default function AsistenteScreen() {
 }
 
 const styles = StyleSheet.create({
+  gate: { padding: 16 },
+  gateBtn: { marginTop: 8, minHeight: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  gateBtnText: { color: colors.white, fontWeight: '800', fontSize: 15 },
   screen: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   content: { padding: 16, gap: 10, paddingBottom: 24 },

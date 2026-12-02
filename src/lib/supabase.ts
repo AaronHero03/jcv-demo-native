@@ -9,7 +9,8 @@ const supabaseAnonKey =
   process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
   '';
 
-if (supabaseUrl && !supabaseUrl.startsWith('https://')) {
+// MASVS-NETWORK-1: HTTPS obligatorio. http:// solo en desarrollo, para `npx supabase start`.
+if (supabaseUrl && !supabaseUrl.startsWith('https://') && !(__DEV__ && supabaseUrl.startsWith('http://'))) {
   throw new Error('Security Error: Supabase URL must use HTTPS.');
 }
 

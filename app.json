@@ -7,17 +7,22 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "org.jaliscocomovamos.app",
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Usamos Face ID para confirmar donativos, acciones de administración y desbloquear tu sesión."
+      }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#003E79",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.jcvdemonative"
+      "package": "org.jaliscocomovamos.app",
+      "versionCode": 1
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -36,7 +41,24 @@
             "deploymentTarget": "16.4"
           }
         }
+      ],
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#003E79",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220,
+          "resizeMode": "contain"
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Usamos Face ID para confirmar donativos, acciones de administración y desbloquear tu sesión."
+        }
       ]
-    ]
+    ],
+    "description": "Datos de la Encuesta Bienestar de Jóvenes AMG 2026 de Jalisco Cómo Vamos: explora, compara, participa y dona."
   }
 }

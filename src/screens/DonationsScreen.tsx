@@ -11,6 +11,11 @@ import { database, messageOf, supabase } from '../lib/supabase';
 import { colors } from '../theme/colors';
 
 const statusLabel: Record<string,string> = { pending: 'Pendiente', succeeded: 'Confirmado', failed: 'No completado' };
+const statusColor: Record<string,{ bg: string; fg: string }> = {
+  pending: { bg: '#FFF4D6', fg: '#8A5A00' }, succeeded: { bg: '#EAF6EE', fg: '#1E6B40' }, failed: { bg: '#FEF3F2', fg: '#B42318' },
+};
+// Aviso visible mientras Stripe opere con llaves de prueba (se desactiva con EXPO_PUBLIC_STRIPE_MODE=live).
+const stripeTestMode = process.env.EXPO_PUBLIC_STRIPE_MODE !== 'live';
 const presets = [30, 50, 100, 500];
 
 export default function DonationsScreen() {
@@ -67,6 +72,13 @@ function Checkout({ userId }: { userId: string }) {
 
   return <>
     <View style={styles.card}>
+      {stripeTestMode ? (
+        <View style={styles.testBanner}>
+          <Text style={styles.testText}>
+            🧪 Modo de prueba de Stripe: no se realizan cargos reales. Usa la tarjeta 4242 4242 4242 4242, cualquier fecha futura y cualquier CVC.
+          </Text>
+        </View>
+      ) : null}
       <Text style={styles.heading}>Monto en pesos mexicanos</Text>
       <View style={styles.row}>{presets.map(n =>
         <Pressable key={n} disabled={busy} accessibilityRole="button" onPress={() => setAmountText(String(n))}
@@ -74,25 +86,52 @@ function Checkout({ userId }: { userId: string }) {
           <Text style={styles.label}>${n}</Text>
         </Pressable>)}</View>
       <TextInput accessibilityLabel="Monto en pesos mexicanos" keyboardType="number-pad" value={amountText}
-        editable={!busy} onChangeText={setAmountText} maxLength={8} style={styles.input} />
+        editable={!busy} onChangeText={(t) => setAmountText(t.replace(/[^\d]/g, ''))} maxLength={6} style={styles.input} />
+      <Text style={styles.hint}>Pago seguro en Stripe Checkout. Confirmarás con tu huella, rostro o PIN.</Text>
       <Pressable accessibilityRole="button" disabled={busy} onPress={start} style={styles.button}>
-        <Text style={styles.action}>{busy ? 'Abriendo…' : 'Continuar a Stripe Checkout'}</Text>
+        <Text style={styles.action}>{busy ? 'Abriendo…' : `Donar $${amountText || '0'} MXN`}</Text>
       </Pressable>
-      {message ? <Text accessibilityLiveRegion="polite">{message}</Text> : null}
+      {message ? <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text> : null}
     </View>
     <View style={styles.card}>
       <Text style={styles.heading}>Mis donativos</Text>
-      <Pressable accessibilityRole="button" onPress={refresh}><Text style={styles.label}>Actualizar historial</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={refresh}><Text style={styles.link}>↻ Actualizar historial</Text></Pressable>
       {!history.data ? <LoadNotice error={history.error} retry={refresh} /> :
-        history.data.length === 0 ? <Text>Todavía no tienes donativos.</Text> : history.data.map(row =>
-          <Text key={row.id}>${row.amount_mxn} MXN · {statusLabel[row.status] || row.status} · {new Date(row.created_at).toLocaleDateString('es-MX')}</Text>)}
+        history.data.length === 0 ? <Text style={styles.hint}>Todavía no tienes donativos.</Text> : history.data.map(row => {
+          const tone = statusColor[row.status] ?? statusColor.pending;
+          return (
+            <View key={row.id} style={styles.historyRow}>
+              <View>
+                <Text style={styles.amount}>${row.amount_mxn} MXN</Text>
+                <Text style={styles.hint}>{new Date(row.created_at).toLocaleDateString('es-MX')}</Text>
+              </View>
+              <View style={[styles.status, { backgroundColor: tone.bg }]}>
+                <Text style={[styles.statusText, { color: tone.fg }]}>{statusLabel[row.status] || row.status}</Text>
+              </View>
+            </View>
+          );
+        })}
     </View>
   </>;
 }
 const styles = StyleSheet.create({
-  content: { padding: 16, gap: 14 }, card: { padding: 16, gap: 12, borderRadius: 16, backgroundColor: colors.white },
-  heading: { color: colors.navy, fontSize: 17, fontWeight: '800' }, row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  label: { fontWeight: '700', color: colors.navy }, pill: { backgroundColor: colors.background, padding: 12, borderRadius: 10 },
-  selected: { backgroundColor: colors.yellow }, input: { padding: 12, borderColor: colors.border, borderWidth: 1, borderRadius: 10 },
-  button: { alignItems: 'center', padding: 14, borderRadius: 12, backgroundColor: colors.navy }, action: { color: colors.white, fontWeight: '700' },
+  content: { padding: 16, gap: 14 },
+  card: { padding: 16, gap: 12, borderRadius: 18, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border },
+  heading: { color: colors.navy, fontSize: 17, fontWeight: '800' },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  label: { fontWeight: '700', color: colors.navy, fontSize: 15 },
+  link: { fontWeight: '700', color: colors.navy },
+  pill: { backgroundColor: colors.background, paddingVertical: 12, paddingHorizontal: 18, borderRadius: 12, borderWidth: 1, borderColor: colors.border },
+  selected: { backgroundColor: colors.yellow, borderColor: colors.yellow },
+  input: { padding: 12, borderColor: colors.border, borderWidth: 1, borderRadius: 12, fontSize: 18, fontWeight: '700', color: colors.navy, backgroundColor: colors.background },
+  button: { alignItems: 'center', justifyContent: 'center', minHeight: 50, borderRadius: 14, backgroundColor: colors.navy },
+  action: { color: colors.white, fontWeight: '800', fontSize: 16 },
+  hint: { color: colors.muted, fontSize: 13, lineHeight: 18 },
+  message: { color: colors.navy, fontWeight: '600' },
+  testBanner: { padding: 12, borderRadius: 12, backgroundColor: '#EEF4FB', borderWidth: 1, borderColor: '#C9DAF0' },
+  testText: { color: colors.navy, fontSize: 13, lineHeight: 18 },
+  historyRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.border },
+  amount: { color: colors.navy, fontWeight: '800', fontSize: 15 },
+  status: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  statusText: { fontSize: 12, fontWeight: '800' },
 });

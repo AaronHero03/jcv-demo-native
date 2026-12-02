@@ -41,7 +41,7 @@ export default function FavoritesScreen() {
                         {ind.positivePct}% · {ind.period}
                       </Text>
                     </View>
-                    <Pressable onPress={() => toggleFavorite(ind.id)} hitSlop={10}>
+                    <Pressable onPress={() => toggleFavorite(ind.id)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Quitar de favoritos">
                       <Text style={styles.star}>⭐</Text>
                     </Pressable>
                   </View>
@@ -62,7 +62,7 @@ export default function FavoritesScreen() {
                       </Text>
                       <Text style={styles.title}>{n.title}</Text>
                     </View>
-                    <Pressable onPress={() => toggleFavorite(n.id, 'news')} hitSlop={10}>
+                    <Pressable onPress={() => toggleFavorite(n.id, 'news')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Quitar de favoritos">
                       <Text style={styles.star}>⭐</Text>
                     </Pressable>
                   </View>

@@ -34,6 +34,8 @@ export interface IndicatorStats {
   filter: IndicatorFilter;
   series: OptionResult[];
   n: number;
+  /** Respuestas "No sabe / No aplica / Prefiero no responder" excluidas del cálculo. */
+  excludedCount?: number;
   average: number | null;
   positivePct: number | null;
 }
@@ -75,18 +77,27 @@ function round(value: number, digits: number): number {
   return Math.round(value * f) / f;
 }
 
+/** Respuestas que no expresan una opinión: se muestran aparte y no cuentan en n, promedio ni % positivo. */
+const NON_SUBSTANTIVE = /^(no sabe|no contest|no aplica|prefiero no)/i;
+
+export function isNonSubstantive(label: string): boolean {
+  return NON_SUBSTANTIVE.test(label.trim());
+}
+
 /** Calcula n, promedio (1–5) y % positivo (opciones 4–5) a partir de los conteos por opción. */
 export function buildStats(indicatorId: string, filter: IndicatorFilter, options: OptionResult[]): IndicatorStats {
-  const series = [...options].sort((a, b) => a.code - b.code);
-  const n = series.reduce((acc, o) => acc + o.count, 0);
-  const withPct = series.map((o) => ({ ...o, pct: n > 0 ? round((o.count * 100) / n, 1) : 0 }));
-  const average = n > 0 ? round(series.reduce((acc, o) => acc + o.code * o.count, 0) / n, 2) : null;
-  const positive = series.filter((o) => o.isPositive).reduce((acc, o) => acc + o.count, 0);
+  const valid = [...options].filter((o) => !isNonSubstantive(o.label)).sort((a, b) => a.code - b.code);
+  const excludedCount = options.filter((o) => isNonSubstantive(o.label)).reduce((acc, o) => acc + o.count, 0);
+  const n = valid.reduce((acc, o) => acc + o.count, 0);
+  const series = valid.map((o) => ({ ...o, pct: n > 0 ? round((o.count * 100) / n, 1) : 0 }));
+  const average = n > 0 ? round(valid.reduce((acc, o) => acc + o.code * o.count, 0) / n, 2) : null;
+  const positive = valid.filter((o) => o.isPositive).reduce((acc, o) => acc + o.count, 0);
   return {
     indicatorId,
     filter,
-    series: withPct,
+    series,
     n,
+    excludedCount,
     average,
     positivePct: n > 0 ? round((positive * 100) / n, 1) : null,
   };

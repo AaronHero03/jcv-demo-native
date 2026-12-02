@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { clearStoredAuthTokens, isSupabaseConfigured, supabase } from '../lib/supabase';
+import { loadCompletions } from '../lib/surveyCatalog';
 import type { FavoriteItemType, UserRole } from '../types/database';
 
 export interface ForumReply {
@@ -12,6 +13,31 @@ export interface ForumReply {
 export interface AuthResult {
   ok: boolean;
   error?: string;
+  /** El registro se creó, pero Supabase pide confirmar el correo antes de iniciar sesión. */
+  needsConfirmation?: boolean;
+}
+
+export const MIN_PASSWORD_LENGTH = 8;
+
+/** Traduce los mensajes de Supabase Auth a español sin exponer detalles internos. */
+export function authErrorMessage(message?: string): string {
+  const m = (message ?? '').toLowerCase();
+  if (m.includes('invalid login')) return 'Correo o contraseña incorrectos.';
+  if (m.includes('email not confirmed')) return 'Confirma tu correo con el enlace que te enviamos antes de entrar.';
+  if (m.includes('already registered') || m.includes('already been registered')) return 'Ya existe una cuenta con ese correo.';
+  if (m.includes('rate limit') || m.includes('too many')) return 'Demasiados intentos. Espera unos minutos.';
+  if (m.includes('password')) return `La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres, con letras y números.`;
+  if (m.includes('network') || m.includes('fetch')) return 'Sin conexión. Revisa tu internet.';
+  return 'No se pudo completar la operación. Inténtalo de nuevo.';
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+export function validatePassword(password: string): string | null {
+  if (password.length < MIN_PASSWORD_LENGTH || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+    return `La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres, con letras y números.`;
+  }
+  return null;
 }
 
 export interface SignUpDetails {
@@ -35,6 +61,9 @@ export interface AppStateContextValue {
   signInWithPassword: (email: string, password: string) => Promise<AuthResult>;
   signUpWithPassword: (email: string, password: string, details?: SignUpDetails) => Promise<AuthResult>;
   verifyTecEmail: (email: string) => boolean;
+  requestPasswordReset: (email: string) => Promise<AuthResult>;
+  refreshProfile: () => Promise<void>;
+  deleteAccount: () => Promise<AuthResult>;
   logout: () => Promise<void> | void;
 
   // Favoritos (IDs reales de indicadores o noticias)
@@ -46,6 +75,7 @@ export interface AppStateContextValue {
   completedSurveyIds: string[];
   surveyAnswers: Record<string, Record<string, string>>;
   submitSurvey: (surveyId: string, answers: Record<string, string>) => void;
+  refreshCompletions: () => Promise<void>;
 
   // Foro (respuestas agregadas durante la sesión)
   forumRepliesByTopic: Record<string, ForumReply[]>;
@@ -70,7 +100,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [surveyAnswers, setSurveyAnswers] = useState<Record<string, Record<string, string>>>({});
   const [forumRepliesByTopic, setForumRepliesByTopic] = useState<Record<string, ForumReply[]>>({});
 
-  const loadUserRemoteData = async (uid: string, email: string | null, fallbackFirstName?: string | null) => {
+  const loadUserRemoteData = async (uid: string, fallbackFirstName?: string | null) => {
     if (!supabase) return;
 
     const { data: profile } = await supabase
@@ -85,11 +115,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       const profileName = typeof profile.first_name === 'string' ? profile.first_name.trim() : '';
       setUserFirstName(profileName || fallbackFirstName?.trim() || null);
     } else {
-      if (email) {
-        const isTec = email.toLowerCase().endsWith('@tec.mx');
-        setUserRole(isTec ? 'tec_verified' : 'user');
-        setIsTecVerified(isTec);
-      }
+      // El rol solo lo decide el servidor (correo confirmado); sin perfil se trata como usuario normal.
+      setUserRole('user');
+      setIsTecVerified(false);
       setUserFirstName(fallbackFirstName?.trim() || null);
     }
 
@@ -100,6 +128,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
     if (favs) {
       setFavoriteIds(favs.map((f) => String(f.item_id)));
+    }
+
+    try {
+      setCompletedSurveyIds(await loadCompletions(uid));
+    } catch {
+      // Sin conexión se conserva lo que ya se conocía en esta sesión.
     }
   };
 
@@ -120,7 +154,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         setUserMode('user');
         setUserId(session.user.id);
         setUserEmail(session.user.email ?? null);
-        loadUserRemoteData(session.user.id, session.user.email ?? null, metaName);
+        loadUserRemoteData(session.user.id, metaName);
       }
       setAuthLoading(false);
     });
@@ -134,7 +168,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         setUserMode('user');
         setUserId(session.user.id);
         setUserEmail(session.user.email ?? null);
-        loadUserRemoteData(session.user.id, session.user.email ?? null, metaName);
+        loadUserRemoteData(session.user.id, metaName);
       } else {
         setUserMode('guest');
         setUserId(null);
@@ -143,6 +177,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         setUserRole('user');
         setIsTecVerified(false);
         setFavoriteIds([]);
+        setCompletedSurveyIds([]);
       }
     });
 
@@ -168,8 +203,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const signInWithPassword = async (email: string, password: string): Promise<AuthResult> => {
     const cleanEmail = email.trim().toLowerCase();
-    if (!cleanEmail || !password) {
-      return { ok: false, error: 'Ingresa tu correo y contraseña.' };
+    if (!EMAIL_PATTERN.test(cleanEmail) || !password) {
+      return { ok: false, error: 'Ingresa un correo válido y tu contraseña.' };
     }
     if (!supabase) {
       loginAsUser(cleanEmail);
@@ -180,7 +215,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       password,
     });
     if (error || !data.user) {
-      return { ok: false, error: error?.message ?? 'No se pudo iniciar sesión.' };
+      return { ok: false, error: authErrorMessage(error?.message) };
     }
     const metaName = typeof data.user.user_metadata?.first_name === 'string'
       ? data.user.user_metadata.first_name
@@ -188,7 +223,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setUserMode('user');
     setUserId(data.user.id);
     setUserEmail(data.user.email ?? cleanEmail);
-    await loadUserRemoteData(data.user.id, data.user.email ?? cleanEmail, metaName);
+    await loadUserRemoteData(data.user.id, metaName);
     return { ok: true };
   };
 
@@ -213,8 +248,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         return { ok: false, error: 'Ingresa un teléfono válido (7 a 15 dígitos).' };
       }
     }
-    if (!cleanEmail || password.length < 6) {
-      return { ok: false, error: 'Usa un correo válido y contraseña de al menos 6 caracteres.' };
+    if (!EMAIL_PATTERN.test(cleanEmail)) {
+      return { ok: false, error: 'Ingresa un correo electrónico válido.' };
+    }
+    const passwordError = validatePassword(password);
+    if (passwordError) {
+      return { ok: false, error: passwordError };
     }
     if (!supabase) {
       if (cleanFirstName) setUserFirstName(cleanFirstName);
@@ -233,25 +272,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       },
     });
     if (error) {
-      return { ok: false, error: error.message };
+      return { ok: false, error: authErrorMessage(error.message) };
     }
     if (cleanFirstName) {
       setUserFirstName(cleanFirstName);
     }
-    if (data.user) {
-      const isTec = cleanEmail.endsWith('@tec.mx');
-      const profileUpdate: Record<string, string | boolean> = {};
-      if (cleanFirstName) profileUpdate.first_name = cleanFirstName;
-      if (cleanLastName) profileUpdate.last_name = cleanLastName;
-      if (cleanPhone) profileUpdate.phone = cleanPhone;
-      if (isTec) profileUpdate.is_tec_verified = true;
-
-      if (Object.keys(profileUpdate).length > 0) {
-        await supabase
-          .from('profiles')
-          .update(profileUpdate)
-          .eq('id', data.user.id);
-      }
+    // El perfil (nombre, teléfono y rol) lo crea el trigger de la base de datos a partir de los metadatos.
+    if (!data.session) {
+      return { ok: true, needsConfirmation: true };
     }
     return { ok: true };
   };
@@ -265,14 +293,48 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setUserEmail(trimmed);
     setUserRole((prev) => (prev === 'admin' ? 'admin' : 'tec_verified'));
     setIsTecVerified(true);
-
-    if (supabase && userId) {
-      void supabase
-        .from('profiles')
-        .update({ is_tec_verified: true })
-        .eq('id', userId);
-    }
     return true;
+  };
+
+  const requestPasswordReset = async (email: string): Promise<AuthResult> => {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!EMAIL_PATTERN.test(cleanEmail)) {
+      return { ok: false, error: 'Escribe tu correo para enviarte el enlace.' };
+    }
+    if (!supabase) {
+      return { ok: false, error: 'La recuperación de contraseña requiere conexión con el servidor.' };
+    }
+    const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail);
+    // Por privacidad no se revela si el correo existe.
+    if (error && !error.message.toLowerCase().includes('not found')) {
+      return { ok: false, error: authErrorMessage(error.message) };
+    }
+    return { ok: true };
+  };
+
+  const refreshProfile = async () => {
+    if (supabase && userId) {
+      await loadUserRemoteData(userId, userFirstName);
+    }
+  };
+
+  const refreshCompletions = async () => {
+    if (supabase && userId) {
+      setCompletedSurveyIds(await loadCompletions(userId));
+    }
+  };
+
+  const deleteAccount = async (): Promise<AuthResult> => {
+    if (!supabase || !userId) {
+      await logout();
+      return { ok: true };
+    }
+    const { error } = await supabase.functions.invoke('delete-account', { body: {} });
+    if (error) {
+      return { ok: false, error: 'No se pudo eliminar la cuenta. Revisa tu conexión e inténtalo de nuevo.' };
+    }
+    await logout();
+    return { ok: true };
   };
 
   const logout = async () => {
@@ -369,6 +431,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         signInWithPassword,
         signUpWithPassword,
         verifyTecEmail,
+        requestPasswordReset,
+        refreshProfile,
+        deleteAccount,
         logout,
         favoriteIds,
         toggleFavorite,
@@ -376,6 +441,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         completedSurveyIds,
         surveyAnswers,
         submitSurvey,
+        refreshCompletions,
         forumRepliesByTopic,
         addForumReply,
       }}

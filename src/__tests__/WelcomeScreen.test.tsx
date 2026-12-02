@@ -84,6 +84,10 @@ describe('WelcomeScreen', () => {
       submitSurvey: jest.fn(),
       forumRepliesByTopic: {},
       addForumReply: jest.fn(),
+      requestPasswordReset: jest.fn(async () => ({ ok: true })),
+      refreshProfile: jest.fn(async () => undefined),
+      deleteAccount: jest.fn(async () => ({ ok: true })),
+      refreshCompletions: jest.fn(async () => undefined),
     });
 
     await render(<WelcomeScreen />);
@@ -94,7 +98,7 @@ describe('WelcomeScreen', () => {
     await fireEvent.changeText(screen.getByPlaceholderText('Apellidos'), 'Pérez López');
     await fireEvent.changeText(screen.getByPlaceholderText('Teléfono (10 dígitos)'), '3312345678');
     await fireEvent.changeText(screen.getByPlaceholderText('Correo electrónico'), 'sofia@tec.mx');
-    await fireEvent.changeText(screen.getByPlaceholderText('Contraseña (mín. 6 caracteres)'), 'secret123');
+    await fireEvent.changeText(screen.getByPlaceholderText('Contraseña (mín. 8, letras y números)'), 'secret123');
     await fireEvent.press(screen.getByText('Crear cuenta'));
 
     await waitFor(() => {

@@ -25,6 +25,8 @@ jobs:
       - run: npx --no-install expo lint
       - run: npm test -- --ci
       - run: node --test tests/nico-database.test.mjs
+      - name: Migraciones completas, RLS y RPCs (PGlite)
+        run: node --test tests/full-migrations.test.mjs
       - run: node evals/ask-edge.test.js
       - run: node evals/oracles.test.js
       - name: Generar inventario CycloneDX
@@ -47,5 +49,5 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno check --config supabase/functions/deno.json supabase/functions/create-checkout-session/index.ts supabase/functions/stripe-webhook/index.ts
+      - run: deno check --config supabase/functions/deno.json supabase/functions/create-checkout-session/index.ts supabase/functions/stripe-webhook/index.ts supabase/functions/delete-account/index.ts supabase/functions/ask/index.ts
       - run: deno test --allow-env --config supabase/functions/deno.json supabase/functions/payments_test.ts

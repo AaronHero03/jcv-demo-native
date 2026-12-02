@@ -24,6 +24,14 @@ import { clearDraft, draftKey, readDraft, saveDraft } from '../lib/surveyDraft';
 
 const theme = tabTheme.participar;
 
+// Aviso de privacidad breve que se acepta antes de responder (MASVS-PRIVACY / LFPDPPP).
+const CONSENT_POINTS = [
+  'Tus respuestas se guardan ligadas a tu cuenta solo para evitar respuestas duplicadas.',
+  'Los resultados se publican únicamente de forma agregada y solo cuando un grupo reúne al menos 5 respuestas.',
+  'Algunas preguntas tratan temas sensibles (salud, seguridad, política). Puedes elegir «Prefiero no responder» cuando aparezca.',
+  'Puedes eliminar tu cuenta y tus respuestas en cualquier momento desde Perfil.',
+];
+
 interface Section {
   title: string;
   questions: SurveyQuestion[];
@@ -67,6 +75,7 @@ function SurveyForm({ survey, storageKey }: { survey: Survey; storageKey: string
   const scrollRef = useRef<ScrollViewInstance>(null);
 
   const [ready, setReady] = useState(false);
+  const [consented, setConsented] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [accepted, setAccepted] = useState(false);
   const [draftError, setDraftError] = useState('');
@@ -84,6 +93,7 @@ function SurveyForm({ survey, storageKey }: { survey: Survey; storageKey: string
         const restored = Math.max(0, Math.min(value.step, count - 1));
         latest.current = { step: restored, answers: value.answers };
         setStep(restored); setAnswers(value.answers);
+        setConsented(true);
       }
       setReady(true);
     }).catch(() => { if (active) setRecovery(true); });
@@ -112,6 +122,27 @@ function SurveyForm({ survey, storageKey }: { survey: Survey; storageKey: string
     }}><Text style={styles.btnSecondaryText}>Descartar borrador y comenzar de nuevo</Text></Pressable>
   </View>;
   if (!ready) return <LoadNotice text="Abriendo el cuestionario…" />;
+  if (!consented) return (
+    <ScrollView contentContainerStyle={styles.content}>
+      <View style={styles.card}>
+        <Text style={styles.surveyTitle}>{survey.title}</Text>
+        <Text style={styles.prompt}>Antes de empezar</Text>
+        {CONSENT_POINTS.map((point) => (
+          <Text key={point} style={styles.desc}>• {point}</Text>
+        ))}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setConsented(true)}
+          style={[styles.btn, styles.btnPrimary]}
+        >
+          <Text style={styles.btnPrimaryText}>Acepto y quiero comenzar</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={[styles.btn, styles.btnSecondary]}>
+          <Text style={styles.btnSecondaryText}>Ahora no</Text>
+        </Pressable>
+      </View>
+    </ScrollView>
+  );
   const section = sections[step];
   const visibleQuestions = section.questions.filter((q) => isQuestionVisible(q, answers));
   const isLast = step === sections.length - 1;

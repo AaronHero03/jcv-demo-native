@@ -59,6 +59,10 @@ const baseState: AppState.AppStateContextValue = {
   submitSurvey: jest.fn(),
   forumRepliesByTopic: {},
   addForumReply: jest.fn(),
+  requestPasswordReset: jest.fn(async () => ({ ok: true })),
+  refreshProfile: jest.fn(async () => undefined),
+  deleteAccount: jest.fn(async () => ({ ok: true })),
+  refreshCompletions: jest.fn(async () => undefined),
 };
 
 describe('AdminScreen', () => {
@@ -135,11 +139,11 @@ describe('DonationsScreen', () => {
 
     const input = screen.getByLabelText('Monto en pesos mexicanos');
     await fireEvent.changeText(input, '5');
-    await fireEvent.press(screen.getByText('Continuar a Stripe Checkout'));
+    await fireEvent.press(screen.getByText('Donar $5 MXN'));
     expect(screen.getByText('Elige un monto entero entre $10 y $999,999 MXN.')).toBeTruthy();
 
     await fireEvent.changeText(input, '100');
-    await fireEvent.press(screen.getByText('Continuar a Stripe Checkout'));
+    await fireEvent.press(screen.getByText('Donar $100 MXN'));
 
     await waitFor(() => {
       expect(mockInvoke).toHaveBeenCalledWith('create-checkout-session', {

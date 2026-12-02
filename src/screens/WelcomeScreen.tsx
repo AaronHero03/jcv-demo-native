@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useNavigation, type ParamListBase } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useAppState } from '../context/AppStateContext';
+import { MIN_PASSWORD_LENGTH, useAppState } from '../context/AppStateContext';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { colors } from '../theme/colors';
 
@@ -11,7 +11,10 @@ const dots = [colors.brightYellow, colors.orange, colors.pink, colors.green, col
 
 export default function WelcomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<ParamListBase>>();
-  const { loginAsGuest, loginAsUser, signInWithPassword, signUpWithPassword } = useAppState();
+  const {
+    loginAsGuest, loginAsUser, signInWithPassword, signUpWithPassword, requestPasswordReset,
+    authLoading, userMode, userId,
+  } = useAppState();
 
   const [showAuthForm, setShowAuthForm] = useState(false);
   const [isRegister, setIsRegister] = useState(false);
@@ -21,7 +24,15 @@ export default function WelcomeScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  // Si ya hay una sesión guardada de forma segura, entra directo a la app.
+  useEffect(() => {
+    if (isSupabaseConfigured && !authLoading && userMode === 'user' && userId) {
+      navigation.replace('Main');
+    }
+  }, [authLoading, userMode, userId, navigation]);
 
   const handleGuest = () => {
     loginAsGuest();
@@ -41,6 +52,7 @@ export default function WelcomeScreen() {
   const handleAuthSubmit = async () => {
     setSubmitting(true);
     setErrorMsg(null);
+    setInfoMsg(null);
     const res = isRegister
       ? await signUpWithPassword(email, password, { firstName, lastName, phone })
       : await signInWithPassword(email, password);
@@ -50,8 +62,35 @@ export default function WelcomeScreen() {
       setErrorMsg(res.error ?? 'Error de autenticación.');
       return;
     }
+    if (res.needsConfirmation) {
+      setIsRegister(false);
+      setPassword('');
+      setInfoMsg('Te enviamos un correo de confirmación. Abre el enlace y después inicia sesión.');
+      return;
+    }
     navigation.replace('Main');
   };
+
+  const handleReset = async () => {
+    setErrorMsg(null);
+    setInfoMsg(null);
+    setSubmitting(true);
+    const res = await requestPasswordReset(email);
+    setSubmitting(false);
+    if (!res.ok) {
+      setErrorMsg(res.error ?? 'No se pudo enviar el enlace.');
+      return;
+    }
+    setInfoMsg('Si el correo está registrado, recibirás un enlace para crear una nueva contraseña.');
+  };
+
+  if (isSupabaseConfigured && authLoading) {
+    return (
+      <SafeAreaView style={[styles.screen, { alignItems: 'center' }]}>
+        <ActivityIndicator color={colors.yellow} size="large" accessibilityLabel="Cargando sesión" />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -102,18 +141,30 @@ export default function WelcomeScreen() {
             placeholder="Correo electrónico"
             placeholderTextColor="rgba(255,255,255,0.55)"
             autoCapitalize="none"
+            autoComplete="email"
+            textContentType="emailAddress"
+            accessibilityLabel="Correo electrónico"
             keyboardType="email-address"
             style={styles.input}
           />
           <TextInput
             value={password}
             onChangeText={setPassword}
-            placeholder="Contraseña (mín. 6 caracteres)"
+            placeholder={isRegister ? `Contraseña (mín. ${MIN_PASSWORD_LENGTH}, letras y números)` : 'Contraseña'}
             placeholderTextColor="rgba(255,255,255,0.55)"
+            accessibilityLabel="Contraseña"
+            autoComplete={isRegister ? 'new-password' : 'current-password'}
+            textContentType={isRegister ? 'newPassword' : 'password'}
             secureTextEntry
             style={styles.input}
           />
-          {errorMsg && <Text style={styles.errorText}>{errorMsg}</Text>}
+          {errorMsg && <Text accessibilityLiveRegion="polite" style={styles.errorText}>{errorMsg}</Text>}
+          {infoMsg && <Text accessibilityLiveRegion="polite" style={styles.infoText}>{infoMsg}</Text>}
+          {isRegister && (
+            <Text style={styles.legal}>
+              Al crear tu cuenta aceptas el Aviso de Privacidad de Jalisco Cómo Vamos (menú ☰ → Privacidad).
+            </Text>
+          )}
           <Pressable
             style={[styles.button, { backgroundColor: colors.yellow }]}
             onPress={handleAuthSubmit}
@@ -125,7 +176,16 @@ export default function WelcomeScreen() {
               <Text style={styles.buttonText}>{isRegister ? 'Crear cuenta' : 'Entrar'}</Text>
             )}
           </Pressable>
-          <Pressable onPress={() => setIsRegister((prev) => !prev)} style={styles.switchBtn}>
+          {!isRegister && isSupabaseConfigured && (
+            <Pressable onPress={handleReset} disabled={submitting} style={styles.switchBtn} accessibilityRole="button">
+              <Text style={styles.switchText}>¿Olvidaste tu contraseña?</Text>
+            </Pressable>
+          )}
+          <Pressable
+            onPress={() => { setIsRegister((prev) => !prev); setErrorMsg(null); setInfoMsg(null); }}
+            style={styles.switchBtn}
+            accessibilityRole="button"
+          >
             <Text style={styles.switchText}>
               {isRegister ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Regístrate'}
             </Text>
@@ -168,6 +228,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.08)',
   },
   errorText: { color: colors.brightYellow, fontSize: 13, fontWeight: '700' },
+  infoText: { color: '#83DED4', fontSize: 13, fontWeight: '700', lineHeight: 18 },
+  legal: { color: 'rgba(255,255,255,0.7)', fontSize: 12, lineHeight: 16 },
   switchBtn: { alignItems: 'center', paddingVertical: 6 },
   switchText: { color: '#83DED4', fontSize: 13, fontWeight: '700' },
 });

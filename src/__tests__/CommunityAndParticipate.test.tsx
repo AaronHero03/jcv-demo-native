@@ -52,6 +52,10 @@ const baseState: AppState.AppStateContextValue = {
   submitSurvey: jest.fn(),
   forumRepliesByTopic: {},
   addForumReply: jest.fn(),
+  requestPasswordReset: jest.fn(async () => ({ ok: true })),
+  refreshProfile: jest.fn(async () => undefined),
+  deleteAccount: jest.fn(async () => ({ ok: true })),
+  refreshCompletions: jest.fn(async () => undefined),
 };
 
 describe('UI primitives & useFocusedData', () => {

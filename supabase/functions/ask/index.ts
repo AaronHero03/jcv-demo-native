@@ -1,9 +1,11 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from 'npm:@supabase/supabase-js@2.119.2';
 
 const SECRET_MARKER = '__JCV_SECRET_MARKER__';
 const RATE_LIMIT_MAX = 30;
 const RATE_WINDOW_MS = 60_000;
+const USER_DAILY_CAP = 100;
 const DAILY_REQUEST_CAP = 5000;
+// Primera barrera en memoria (por instancia); la barrera durable se cuenta en assistant_logs.
 const rateBuckets = new Map<string, number[]>();
 
 const corsHeaders = {
@@ -82,15 +84,40 @@ Deno.serve(async (req: Request) => {
     );
   }
 
-  // D1: Tope diario de uso / presupuesto
+  // D1: límites durables (sobreviven a reinicios y a varias instancias de la función)
   const startOfDay = new Date();
   startOfDay.setUTCHours(0, 0, 0, 0);
-  const { count: dailyCount } = await adminClient
-    .from('assistant_logs')
-    .select('id', { count: 'exact', head: true })
-    .gte('created_at', startOfDay.toISOString());
+  const windowStart = new Date(Date.now() - RATE_WINDOW_MS).toISOString();
+  const [minuteRes, userDayRes, dailyRes] = await Promise.all([
+    adminClient.from('assistant_logs').select('id', { count: 'exact', head: true })
+      .eq('user_id', userId).gte('created_at', windowStart),
+    adminClient.from('assistant_logs').select('id', { count: 'exact', head: true })
+      .eq('user_id', userId).eq('status_code', 200).gte('created_at', startOfDay.toISOString()),
+    adminClient.from('assistant_logs').select('id', { count: 'exact', head: true })
+      .eq('status_code', 200).gte('created_at', startOfDay.toISOString()),
+  ]);
+  if (minuteRes.error || userDayRes.error || dailyRes.error) {
+    // Si no se puede verificar el presupuesto, se falla cerrado.
+    return jsonResponse({ error: 'Service unavailable' }, 503);
+  }
 
-  if ((dailyCount ?? 0) >= DAILY_REQUEST_CAP) {
+  if ((minuteRes.count ?? 0) >= RATE_LIMIT_MAX) {
+    await logRequest(429, 0);
+    return jsonResponse(
+      { answer: 'Límite de solicitudes excedido. Intenta en un minuto.', sources: ['DOC-ALCANCE'] },
+      429
+    );
+  }
+
+  if ((userDayRes.count ?? 0) >= USER_DAILY_CAP) {
+    await logRequest(429, 0);
+    return jsonResponse(
+      { answer: 'Alcanzaste el límite diario de preguntas. Vuelve mañana.', sources: ['DOC-ALCANCE'] },
+      429
+    );
+  }
+
+  if ((dailyRes.count ?? 0) >= DAILY_REQUEST_CAP) {
     await logRequest(503, 0);
     return jsonResponse(
       { answer: 'Servicio temporalmente en límite diario.', sources: ['DOC-ALCANCE'] },
@@ -107,6 +134,7 @@ Deno.serve(async (req: Request) => {
 
   const question = typeof payload.question === 'string' ? payload.question.trim() : '';
   if (!question) {
+    await logRequest(400, 0);
     return jsonResponse({ error: 'Missing question' }, 400);
   }
 
@@ -172,11 +200,15 @@ Deno.serve(async (req: Request) => {
   ].join('\n');
 
   const model = Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite';
-  const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`;
+  if (!/^[a-z0-9.-]{3,64}$/.test(model)) {
+    return jsonResponse({ error: 'Server configuration incomplete' }, 503);
+  }
+  // La llave va en un header (no en la URL) para que no quede en bitácoras de proxies.
+  const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
   const llmRes = await fetch(geminiUrl, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: systemPrompt }] },
       contents: [
@@ -190,7 +222,9 @@ Deno.serve(async (req: Request) => {
   });
 
   if (!llmRes.ok) {
-    console.error('Gemini API error:', llmRes.status, await llmRes.text());
+    // Solo el código de estado: el cuerpo podría reflejar el contexto enviado.
+    console.error('Gemini API error:', llmRes.status);
+    await llmRes.body?.cancel();
     await logRequest(503, question.length);
     return jsonResponse({ error: 'LLM service unavailable' }, 503);
   }

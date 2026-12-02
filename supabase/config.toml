@@ -1,8 +1,26 @@
 project_id = "jcv-demo-native"
 
+# Política de cuentas (MASVS-AUTH). En el proyecto alojado, replica estos valores en
+# Dashboard → Authentication → Providers/Policies (ver docs/DESPLIEGUE.md).
+[auth]
+enabled = true
+site_url = "https://jaliscocomovamos.org"
+minimum_password_length = 8
+password_requirements = "letters_digits"
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+
 # La función verifica el JWT con Supabase Auth. El regreso del navegador es público.
 [functions.create-checkout-session]
 verify_jwt = false
 # Stripe autentica este endpoint con la firma del cuerpo original.
 [functions.stripe-webhook]
 verify_jwt = false
+# Requieren sesión válida.
+[functions.ask]
+verify_jwt = true
+[functions.delete-account]
+verify_jwt = true
