@@ -26,7 +26,7 @@ jobs:
       - run: npm test -- --ci
       - run: node --test tests/nico-database.test.mjs
       - name: Migraciones completas, RLS y RPCs (PGlite)
-        run: node --test tests/full-migrations.test.mjs
+        run: node --test tests/full-migrations.test.mjs tests/ask-guard.test.mjs
       - run: node evals/ask-edge.test.js
       - run: node evals/oracles.test.js
       - name: Generar inventario CycloneDX
