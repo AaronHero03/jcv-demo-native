@@ -26,6 +26,10 @@ export function authErrorMessage(message?: string): string {
   if (m.includes('email not confirmed')) return 'Confirma tu correo con el enlace que te enviamos antes de entrar.';
   if (m.includes('already registered') || m.includes('already been registered')) return 'Ya existe una cuenta con ese correo.';
   if (m.includes('rate limit') || m.includes('too many')) return 'Demasiados intentos. Espera unos minutos.';
+  if (m.includes('expired') || (m.includes('invalid') && m.includes('token')) || m.includes('otp')) {
+    return 'El código no es válido o ya expiró. Pide uno nuevo.';
+  }
+  if (m.includes('different from the old')) return 'La nueva contraseña debe ser distinta a la anterior.';
   if (m.includes('password')) return `La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres, con letras y números.`;
   if (m.includes('network') || m.includes('fetch')) return 'Sin conexión. Revisa tu internet.';
   return 'No se pudo completar la operación. Inténtalo de nuevo.';
@@ -62,6 +66,8 @@ export interface AppStateContextValue {
   signUpWithPassword: (email: string, password: string, details?: SignUpDetails) => Promise<AuthResult>;
   verifyTecEmail: (email: string) => boolean;
   requestPasswordReset: (email: string) => Promise<AuthResult>;
+  /** Cambia la contraseña con el código de recuperación que llega por correo. */
+  confirmPasswordReset: (email: string, code: string, newPassword: string) => Promise<AuthResult>;
   refreshProfile: () => Promise<void>;
   deleteAccount: () => Promise<AuthResult>;
   logout: () => Promise<void> | void;
@@ -299,7 +305,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const requestPasswordReset = async (email: string): Promise<AuthResult> => {
     const cleanEmail = email.trim().toLowerCase();
     if (!EMAIL_PATTERN.test(cleanEmail)) {
-      return { ok: false, error: 'Escribe tu correo para enviarte el enlace.' };
+      return { ok: false, error: 'Escribe tu correo para enviarte el código de recuperación.' };
     }
     if (!supabase) {
       return { ok: false, error: 'La recuperación de contraseña requiere conexión con el servidor.' };
@@ -308,6 +314,31 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     // Por privacidad no se revela si el correo existe.
     if (error && !error.message.toLowerCase().includes('not found')) {
       return { ok: false, error: authErrorMessage(error.message) };
+    }
+    return { ok: true };
+  };
+
+  const confirmPasswordReset = async (email: string, code: string, newPassword: string): Promise<AuthResult> => {
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanCode = code.replace(/\s/g, '');
+    if (!EMAIL_PATTERN.test(cleanEmail)) {
+      return { ok: false, error: 'Escribe el correo al que llegó el código.' };
+    }
+    if (!/^\d{6,10}$/.test(cleanCode)) {
+      return { ok: false, error: 'Escribe el código numérico que llegó a tu correo.' };
+    }
+    const passwordError = validatePassword(newPassword);
+    if (passwordError) return { ok: false, error: passwordError };
+    if (!supabase) {
+      return { ok: false, error: 'La recuperación de contraseña requiere conexión con el servidor.' };
+    }
+    const { error: otpError } = await supabase.auth.verifyOtp({ email: cleanEmail, token: cleanCode, type: 'recovery' });
+    if (otpError) return { ok: false, error: authErrorMessage(otpError.message) };
+    const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
+    if (updateError) {
+      // Sin contraseña nueva no se deja la sesión de recuperación abierta.
+      await logout();
+      return { ok: false, error: authErrorMessage(updateError.message) };
     }
     return { ok: true };
   };
@@ -432,6 +463,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         signUpWithPassword,
         verifyTecEmail,
         requestPasswordReset,
+        confirmPasswordReset,
         refreshProfile,
         deleteAccount,
         logout,

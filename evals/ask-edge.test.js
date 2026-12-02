@@ -26,7 +26,7 @@ assert.ok(guardSrc.includes("SCOPE_SOURCE = 'DOC-ALCANCE'"), 'D2: must use DOC-A
 
 // 3. Verify D3 controls (DB retrieval + figure verification)
 assert.ok(edgeSrc.includes(".from('indicators')") && edgeSrc.includes(".from('indicator_summaries')"), 'D3: must query Supabase tables');
-assert.ok(edgeSrc.includes('guardModelOutput(parsed') && edgeSrc.includes('buildNumbersById('), 'D3: must verify figures and sources against retrieved rows');
+assert.ok(edgeSrc.includes('guardModelOutput(rawText') && edgeSrc.includes('buildNumbersById('), 'D3: must verify figures and sources against retrieved rows');
 
 // 4. Verify T7 privacy logging (no question text stored)
 assert.ok(edgeSrc.includes(".from('assistant_logs').insert("), 'T7: must log metadata to assistant_logs');

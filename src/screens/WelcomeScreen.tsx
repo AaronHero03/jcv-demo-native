@@ -12,7 +12,7 @@ const dots = [colors.brightYellow, colors.orange, colors.pink, colors.green, col
 export default function WelcomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<ParamListBase>>();
   const {
-    loginAsGuest, loginAsUser, signInWithPassword, signUpWithPassword, requestPasswordReset,
+    loginAsGuest, loginAsUser, signInWithPassword, signUpWithPassword, requestPasswordReset, confirmPasswordReset,
     authLoading, userMode, userId,
   } = useAppState();
 
@@ -26,13 +26,18 @@ export default function WelcomeScreen() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // Recuperación con código: 'idle' → formulario normal; 'code' → código + nueva contraseña.
+  const [resetStep, setResetStep] = useState<'idle' | 'code'>('idle');
+  const [resetCode, setResetCode] = useState('');
+  const [newPassword, setNewPassword] = useState('');
 
-  // Si ya hay una sesión guardada de forma segura, entra directo a la app.
+  // Si ya hay una sesión guardada de forma segura, entra directo a la app
+  // (no durante la recuperación: el código abre sesión antes de guardar la contraseña nueva).
   useEffect(() => {
-    if (isSupabaseConfigured && !authLoading && userMode === 'user' && userId) {
+    if (resetStep === 'idle' && !submitting && isSupabaseConfigured && !authLoading && userMode === 'user' && userId) {
       navigation.replace('Main');
     }
-  }, [authLoading, userMode, userId, navigation]);
+  }, [authLoading, userMode, userId, navigation, resetStep, submitting]);
 
   const handleGuest = () => {
     loginAsGuest();
@@ -78,10 +83,37 @@ export default function WelcomeScreen() {
     const res = await requestPasswordReset(email);
     setSubmitting(false);
     if (!res.ok) {
-      setErrorMsg(res.error ?? 'No se pudo enviar el enlace.');
+      setErrorMsg(res.error ?? 'No se pudo enviar el código.');
       return;
     }
-    setInfoMsg('Si el correo está registrado, recibirás un enlace para crear una nueva contraseña.');
+    setResetCode('');
+    setNewPassword('');
+    setResetStep('code');
+    setInfoMsg('Si el correo está registrado, te llegará un código. Escríbelo aquí con tu nueva contraseña.');
+  };
+
+  const handleConfirmReset = async () => {
+    setErrorMsg(null);
+    setInfoMsg(null);
+    setSubmitting(true);
+    const res = await confirmPasswordReset(email, resetCode, newPassword);
+    setSubmitting(false);
+    if (!res.ok) {
+      setErrorMsg(res.error ?? 'No se pudo cambiar la contraseña.');
+      return;
+    }
+    setResetStep('idle');
+    setNewPassword('');
+    setPassword('');
+    navigation.replace('Main');
+  };
+
+  const cancelReset = () => {
+    setResetStep('idle');
+    setResetCode('');
+    setNewPassword('');
+    setErrorMsg(null);
+    setInfoMsg(null);
   };
 
   if (isSupabaseConfigured && authLoading) {
@@ -102,7 +134,55 @@ export default function WelcomeScreen() {
       <Text style={styles.eyebrow}>JALISCO CÓMO VAMOS</Text>
       <Text style={styles.title}>Datos para entender cómo vivimos.</Text>
 
-      {showAuthForm ? (
+      {showAuthForm && resetStep === 'code' ? (
+        <View style={styles.form}>
+          <Text style={styles.formTitle}>Crear nueva contraseña</Text>
+          <Text style={styles.legal}>Código enviado a {email.trim().toLowerCase()}. Revisa también tu carpeta de spam.</Text>
+          <TextInput
+            value={resetCode}
+            onChangeText={(t) => setResetCode(t.replace(/\D/g, ''))}
+            placeholder="Código del correo"
+            placeholderTextColor="rgba(255,255,255,0.55)"
+            accessibilityLabel="Código de recuperación"
+            keyboardType="number-pad"
+            autoComplete="one-time-code"
+            textContentType="oneTimeCode"
+            maxLength={10}
+            style={styles.input}
+          />
+          <TextInput
+            value={newPassword}
+            onChangeText={setNewPassword}
+            placeholder={`Nueva contraseña (mín. ${MIN_PASSWORD_LENGTH}, letras y números)`}
+            placeholderTextColor="rgba(255,255,255,0.55)"
+            accessibilityLabel="Nueva contraseña"
+            autoComplete="new-password"
+            textContentType="newPassword"
+            secureTextEntry
+            style={styles.input}
+          />
+          {errorMsg && <Text accessibilityLiveRegion="polite" style={styles.errorText}>{errorMsg}</Text>}
+          {infoMsg && <Text accessibilityLiveRegion="polite" style={styles.infoText}>{infoMsg}</Text>}
+          <Pressable
+            style={[styles.button, { backgroundColor: colors.yellow }]}
+            onPress={handleConfirmReset}
+            disabled={submitting}
+            accessibilityRole="button"
+          >
+            {submitting ? (
+              <ActivityIndicator color={colors.navy} />
+            ) : (
+              <Text style={styles.buttonText}>Guardar y entrar</Text>
+            )}
+          </Pressable>
+          <Pressable onPress={handleReset} disabled={submitting} style={styles.switchBtn} accessibilityRole="button">
+            <Text style={styles.switchText}>Reenviar código</Text>
+          </Pressable>
+          <Pressable onPress={cancelReset} disabled={submitting} style={styles.switchBtn} accessibilityRole="button">
+            <Text style={styles.switchText}>Volver a iniciar sesión</Text>
+          </Pressable>
+        </View>
+      ) : showAuthForm ? (
         <View style={styles.form}>
           {isRegister && (
             <>
@@ -218,6 +298,7 @@ const styles = StyleSheet.create({
   outline: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)' },
   buttonText: { color: colors.navy, fontSize: 16, fontWeight: '700' },
   form: { gap: 10 },
+  formTitle: { color: colors.white, fontSize: 18, fontWeight: '800' },
   input: {
     minHeight: 48,
     borderRadius: 12,

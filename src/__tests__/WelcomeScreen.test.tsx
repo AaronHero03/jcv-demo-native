@@ -85,6 +85,7 @@ describe('WelcomeScreen', () => {
       forumRepliesByTopic: {},
       addForumReply: jest.fn(),
       requestPasswordReset: jest.fn(async () => ({ ok: true })),
+      confirmPasswordReset: jest.fn(async () => ({ ok: true })),
       refreshProfile: jest.fn(async () => undefined),
       deleteAccount: jest.fn(async () => ({ ok: true })),
       refreshCompletions: jest.fn(async () => undefined),
@@ -107,6 +108,58 @@ describe('WelcomeScreen', () => {
         lastName: 'Pérez López',
         phone: '3312345678',
       });
+      expect(mockReplace).toHaveBeenCalledWith('Main');
+    });
+  });
+
+  it('recupera la contraseña con el código del correo y entra a la app', async () => {
+    const requestSpy = jest.fn(async () => ({ ok: true }));
+    const confirmSpy = jest.fn(async () => ({ ok: true }));
+    mockSupabaseConfigured = true;
+    jest.spyOn(AppState, 'useAppState').mockReturnValue({
+      userMode: 'guest',
+      userId: null,
+      userEmail: null,
+      userFirstName: null,
+      userRole: 'user',
+      isAdmin: false,
+      isTecVerified: false,
+      authLoading: false,
+      loginAsGuest: jest.fn(),
+      loginAsUser: jest.fn(),
+      signInWithPassword: jest.fn(),
+      signUpWithPassword: jest.fn(),
+      verifyTecEmail: jest.fn(),
+      logout: jest.fn(),
+      favoriteIds: [],
+      toggleFavorite: jest.fn(),
+      isFavorite: () => false,
+      completedSurveyIds: [],
+      surveyAnswers: {},
+      submitSurvey: jest.fn(),
+      forumRepliesByTopic: {},
+      addForumReply: jest.fn(),
+      requestPasswordReset: requestSpy,
+      confirmPasswordReset: confirmSpy,
+      refreshProfile: jest.fn(async () => undefined),
+      deleteAccount: jest.fn(async () => ({ ok: true })),
+      refreshCompletions: jest.fn(async () => undefined),
+    });
+
+    await render(<WelcomeScreen />);
+    await fireEvent.press(screen.getByText('Iniciar sesión'));
+    await fireEvent.changeText(screen.getByPlaceholderText('Correo electrónico'), 'sofia@tec.mx');
+    await fireEvent.press(screen.getByText('¿Olvidaste tu contraseña?'));
+
+    await waitFor(() => expect(screen.getByText('Crear nueva contraseña')).toBeTruthy());
+    expect(requestSpy).toHaveBeenCalledWith('sofia@tec.mx');
+
+    await fireEvent.changeText(screen.getByPlaceholderText('Código del correo'), '12 34-56');
+    await fireEvent.changeText(screen.getByPlaceholderText('Nueva contraseña (mín. 8, letras y números)'), 'nueva1234');
+    await fireEvent.press(screen.getByText('Guardar y entrar'));
+
+    await waitFor(() => {
+      expect(confirmSpy).toHaveBeenCalledWith('sofia@tec.mx', '123456', 'nueva1234');
       expect(mockReplace).toHaveBeenCalledWith('Main');
     });
   });

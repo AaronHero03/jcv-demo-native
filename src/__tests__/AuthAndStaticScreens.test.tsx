@@ -49,6 +49,7 @@ const baseState: AppState.AppStateContextValue = {
   forumRepliesByTopic: {},
   addForumReply: jest.fn(),
   requestPasswordReset: jest.fn(async () => ({ ok: true })),
+  confirmPasswordReset: jest.fn(async () => ({ ok: true })),
   refreshProfile: jest.fn(async () => undefined),
   deleteAccount: jest.fn(async () => ({ ok: true })),
   refreshCompletions: jest.fn(async () => undefined),

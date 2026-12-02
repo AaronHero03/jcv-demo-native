@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import AskAssistantButton from '../components/AskAssistantButton';
 import MenuButton from '../components/MenuButton';
 import AsistenteScreen from '../screens/AsistenteScreen';
 import CommunityScreen from '../screens/CommunityScreen';
@@ -51,8 +52,12 @@ export default function TabStack({ tab }: { tab: TabId }) {
           name={id}
           component={screenByPageId[id] ?? PageScreen}
           initialParams={{ tab }}
-          // La raíz muestra ☰ (drawer); las demás muestran ← automáticamente (pop).
-          options={{ title: pages[id].title, headerLeft: i === 0 ? () => <MenuButton color={theme.ink} /> : undefined }}
+          // La raíz muestra ☰ (drawer) y el acceso al asistente; las demás muestran ← automáticamente (pop).
+          options={{
+            title: pages[id].title,
+            headerLeft: i === 0 ? () => <MenuButton color={theme.ink} /> : undefined,
+            headerRight: i === 0 ? () => <AskAssistantButton tab={tab} color={theme.ink} /> : undefined,
+          }}
         />
       ))}
     </Stack.Navigator>

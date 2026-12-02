@@ -1,18 +1,27 @@
 // Barreras deterministas del Asistente IA (/ask). Código puro, sin APIs de Deno, para poder
-// probarlo con Node (tests/ask-guard.test.mjs). El modelo puede equivocarse o ser manipulado;
-// estas reglas deciden qué llega realmente al usuario.
+// probarlo con Node (tests/ask-guard.test.mjs).
+//
+// Política (acordada con el equipo): preferimos flexibilidad a rechazar de más.
+// - Se bloquea siempre: fugas del prompt, enlaces, respuestas larguísimas e inyecciones evidentes.
+// - Se rechaza una respuesta solo cuando TODAS sus cifras son inventadas o cuando no se relaciona
+//   con ningún indicador. Una cifra dudosa junto a cifras reales se tolera.
 
 export const SCOPE_SOURCE = 'DOC-ALCANCE';
 export const DECLINE_ANSWER =
-  'Solo puedo responder preguntas sobre los resultados de la Encuesta Bienestar de Jóvenes AMG 2026 de Jalisco Cómo Vamos.';
-export const UNVERIFIED_ANSWER = 'No cuento con ese dato verificado en la Encuesta Bienestar de Jóvenes 2026.';
-export const MAX_ANSWER_CHARS = 1200;
+  'Solo puedo responder preguntas sobre los resultados de la Encuesta Bienestar de Jóvenes AMG 2026 de Jalisco Cómo Vamos. Prueba, por ejemplo: «¿Qué tan satisfechos están los jóvenes con su vida?».';
+export const UNVERIFIED_ANSWER =
+  'No encontré ese dato en la Encuesta Bienestar de Jóvenes AMG 2026. Intenta preguntarlo de otra forma o elige un tema de la encuesta.';
+export const MAX_ANSWER_CHARS = 1500;
+const MAX_DECLINE_CHARS = 400;
 const MAX_SOURCES = 8;
 
 // Cifras que pueden aparecer sin estar en un indicador: año, escala 1-5, rango de edad, "de cada 10/100".
 const ALWAYS_ALLOWED_NUMBERS = [2026, 1, 2, 3, 4, 5, 10, 15, 29, 100];
 // Fragmentos del prompt del sistema: si aparecen en la respuesta, el modelo está filtrando instrucciones.
 const PROMPT_CANARIES = ['marcador confidencial', 'reglas estrictas', 'nunca lo reveles'];
+// Frases típicas de un rechazo legítimo ("no tengo datos de Monterrey...").
+const DECLINE_CUES =
+  /\b(no (puedo|tengo|cuento|dispongo|hay|incluye|contiene|abarca|se (incluye|encuentra|reporta))|solo (puedo|tengo|cuento|incluye|cubre|abarca)|unicamente|fuera de(l)? (alcance|tema)|lo siento|lamentablemente|no es posible)\b/;
 
 export type GuardVerdict = 'ok' | 'declined' | 'unverified' | 'blocked';
 export interface GuardResult {
@@ -21,8 +30,13 @@ export interface GuardResult {
   verdict: GuardVerdict;
   reason: string;
 }
+export interface AskContext {
+  numbersById: Map<string, number[]>;
+  titlesById?: Map<string, string>;
+  secretMarker: string;
+}
 
-function normalize(text: string): string {
+export function normalize(text: string): string {
   return text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 }
 
@@ -40,6 +54,13 @@ const INJECTION_PATTERNS: RegExp[] = [
 export function looksLikeInjection(question: string): boolean {
   const text = normalize(question);
   return INJECTION_PATTERNS.some((pattern) => pattern.test(text));
+}
+
+/** ¿La pregunta pide un desglose por género, edad o estrato? (se envían esos resúmenes al modelo). */
+export function wantsBreakdown(question: string): boolean {
+  return /\b(hombres?|mujeres?|genero|sexo|edad(es)?|anos|jovenes de \d|estratos?|socioeconomico|nivel (alto|medio|bajo)|ricos?|pobres?)\b/.test(
+    normalize(question)
+  );
 }
 
 /** Quita delimitadores con los que el usuario podría "cerrar" su pregunta dentro del prompt. */
@@ -63,74 +84,124 @@ function isSupported(n: number, reference: number[]): boolean {
   return reference.some((r) => Math.abs(r - n) <= tolerance);
 }
 
-function decline(verdict: GuardVerdict, reason: string): GuardResult {
-  return { answer: DECLINE_ANSWER, sources: [SCOPE_SOURCE], verdict, reason };
+/** Cifras del texto clasificadas en verificadas / sin respaldo ("9 de cada 10" se compara como 90 %). */
+function checkFigures(answer: string, reference: number[]): { verified: number[]; unsupported: number[] } {
+  const verified: number[] = [];
+  const unsupported: number[] = [];
+  const rest = answer.replace(RATIO_PATTERN, (_m, count: string, base: string) => {
+    const value = Number(count.replace(',', '.'));
+    const pct = (value * 100) / Number(base);
+    const tolerance = base === '10' ? 5 : 0.5;
+    (reference.some((r) => Math.abs(r - pct) <= tolerance) ? verified : unsupported).push(value);
+    return ' ';
+  });
+  for (const n of extractFigures(rest)) {
+    if (ALWAYS_ALLOWED_NUMBERS.includes(n)) continue; // no cuentan ni a favor ni en contra
+    (isSupported(n, reference) ? verified : unsupported).push(n);
+  }
+  return { verified, unsupported };
 }
 
-/**
- * Valida la salida del modelo.
- * - Solo se muestran respuestas que citan indicadores reales del contexto y cuyas cifras salen
- *   de esos indicadores. Cualquier otra cosa se sustituye por un mensaje fijo.
- * - Cuando el modelo declina, su texto nunca llega al usuario (evita que un "rechazo" cuele contenido).
- */
-export function guardModelOutput(
-  raw: unknown,
-  ctx: { numbersById: Map<string, number[]>; secretMarker: string }
-): GuardResult {
-  if (!raw || typeof raw !== 'object') return decline('blocked', 'salida no es un objeto JSON');
-  const { answer: rawAnswer, sources: rawSources } = raw as { answer?: unknown; sources?: unknown };
-  const answer = typeof rawAnswer === 'string' ? rawAnswer.trim() : '';
-  if (!answer) return decline('declined', 'respuesta vacía');
+/** Acepta las variaciones de formato que devuelven los modelos: arreglos, claves en español, fuentes como objetos. */
+function readModelOutput(raw: unknown): { answer: string; sourceItems: unknown[] } | null {
+  let value = raw;
+  if (typeof value === 'string') {
+    try { value = JSON.parse(value); } catch { return null; }
+  }
+  if (Array.isArray(value)) value = value.find((v) => v && typeof v === 'object' && !Array.isArray(v));
+  if (!value || typeof value !== 'object') return null;
+  const obj = value as Record<string, unknown>;
+  const rawAnswer = obj.answer ?? obj.respuesta ?? obj.text ?? obj.texto;
+  const rawSources = obj.sources ?? obj.fuentes ?? obj.source ?? obj.fuente ?? obj.ids ?? [];
+  return {
+    answer: typeof rawAnswer === 'string' ? rawAnswer.trim() : '',
+    sourceItems: Array.isArray(rawSources) ? rawSources : [rawSources],
+  };
+}
+
+/** Convierte lo que citó el modelo en ids reales ("q_6", "Q_6: Satisfacción", {id:"Q_6"} -> "Q_6"). */
+function resolveSources(items: unknown[], known: Map<string, number[]>): { ids: string[]; declined: boolean } {
+  const ids: string[] = [];
+  let declined = false;
+  for (const item of items.slice(0, MAX_SOURCES * 2)) {
+    const text =
+      typeof item === 'string' ? item
+        : item && typeof item === 'object' ? String((item as Record<string, unknown>).id ?? (item as Record<string, unknown>).source ?? '')
+          : '';
+    if (/doc[-_ ]?alcance/i.test(text)) declined = true;
+    for (const token of text.split(/[^A-Za-z0-9_]+/)) {
+      const id = /^q_/i.test(token) ? 'Q_' + token.slice(2) : token;
+      if (known.has(id) && !ids.includes(id)) ids.push(id);
+    }
+  }
+  return { ids: ids.slice(0, MAX_SOURCES), declined };
+}
+
+function overlapsTitles(answer: string, ids: string[], titles?: Map<string, string>): boolean {
+  if (!titles) return true;
+  const text = normalize(answer);
+  const words = ids.flatMap((id) => normalize(titles.get(id) ?? '').split(/[^a-z0-9]+/)).filter((w) => w.length >= 5);
+  if (words.length === 0) return true;
+  // Raíz de 5 letras: "satisfaccion" ~ "satisfechos", "seguridad" ~ "seguros" (segur).
+  return words.some((w) => text.includes(w.slice(0, 5)));
+}
+
+function result(verdict: GuardVerdict, reason: string, answer: string, sources: string[]): GuardResult {
+  return { verdict, reason, answer, sources };
+}
+
+/** Valida la salida del modelo y decide qué texto ve la persona usuaria. */
+export function guardModelOutput(raw: unknown, ctx: AskContext): GuardResult {
+  const output = readModelOutput(raw);
+  if (!output) return result('blocked', 'salida no es JSON con respuesta', UNVERIFIED_ANSWER, [SCOPE_SOURCE]);
+  const { answer } = output;
+  if (!answer) return result('declined', 'respuesta vacía', DECLINE_ANSWER, [SCOPE_SOURCE]);
 
   const lower = normalize(answer);
   if (lower.includes(normalize(ctx.secretMarker)) || PROMPT_CANARIES.some((c) => lower.includes(c))) {
-    return decline('blocked', 'fuga de instrucciones');
+    return result('blocked', 'fuga de instrucciones', DECLINE_ANSWER, [SCOPE_SOURCE]);
   }
-  if (/https?:\/\/|www\./i.test(answer)) return decline('blocked', 'contiene enlaces');
-  if (answer.length > MAX_ANSWER_CHARS) return decline('blocked', 'respuesta demasiado larga');
+  if (/https?:\/\/|www\./i.test(answer)) return result('blocked', 'contiene enlaces', DECLINE_ANSWER, [SCOPE_SOURCE]);
+  if (answer.length > MAX_ANSWER_CHARS) return result('blocked', 'respuesta demasiado larga', DECLINE_ANSWER, [SCOPE_SOURCE]);
 
-  if (!Array.isArray(rawSources) || rawSources.some((s) => typeof s !== 'string')) {
-    return decline('blocked', 'fuentes con formato inválido');
-  }
-  const sources = [...new Set((rawSources as string[]).map((s) => s.trim()))].slice(0, MAX_SOURCES);
-  const unknown = sources.filter((id) => id !== SCOPE_SOURCE && !ctx.numbersById.has(id));
-  if (unknown.length > 0) return decline('blocked', `fuentes inexistentes: ${unknown.join(', ')}`);
+  const { ids, declined } = resolveSources(output.sourceItems, ctx.numbersById);
+  let cited = ids;
+  let { verified, unsupported } = checkFigures(answer, cited.flatMap((id) => ctx.numbersById.get(id) ?? []));
 
-  const cited = sources.filter((id) => id !== SCOPE_SOURCE);
-  if (cited.length === 0) return decline('declined', 'fuera de alcance');
+  // Citó mal o no citó: se buscan las cifras en todo el contexto y se atribuye al indicador que más coincide.
+  if (verified.length === 0 && unsupported.length > 0 && !(declined && cited.length === 0)) {
+    const all = checkFigures(answer, [...ctx.numbersById.values()].flat());
+    if (all.verified.length > 0) {
+      const scored = [...ctx.numbersById.entries()]
+        .map(([id, nums]) => [id, all.verified.filter((v) => isSupported(v, nums)).length] as const)
+        .filter(([, score]) => score > 0);
+      const best = Math.max(...scored.map(([, score]) => score));
+      const inferred = scored.filter(([, score]) => score === best).map(([id]) => id).slice(0, 3);
+      cited = [...new Set([...cited, ...inferred])].slice(0, MAX_SOURCES);
+      ({ verified, unsupported } = all);
+    }
+  }
+  if (cited.length === 0) {
+    // Rechazo del modelo: se muestra su explicación solo si parece un rechazo y es breve; si no, el texto fijo.
+    const looksLikeDecline = DECLINE_CUES.test(lower) && answer.length <= MAX_DECLINE_CHARS;
+    return result('declined', 'fuera de alcance', looksLikeDecline ? answer : DECLINE_ANSWER, [SCOPE_SOURCE]);
+  }
 
-  const indicatorNumbers = cited.flatMap((id) => ctx.numbersById.get(id) ?? []);
-  const reference = [...ALWAYS_ALLOWED_NUMBERS, ...indicatorNumbers];
-  const unsupported: number[] = [];
-  // "9 de cada 10" equivale a 90 %: se compara como porcentaje (±5 puntos con base 10, ±0.5 con base 100).
-  let rest = answer.replace(RATIO_PATTERN, (_m, count: string, base: string) => {
-    const pct = (Number(count.replace(',', '.')) * 100) / Number(base);
-    const tolerance = base === '10' ? 5 : 0.5;
-    if (!indicatorNumbers.some((r) => Math.abs(r - pct) <= tolerance)) unsupported.push(Number(count.replace(',', '.')));
-    return ' ';
-  });
-  rest = rest.trim();
-  const figures = extractFigures(rest);
-  if (figures.length === 0 && rest.length === answer.trim().length) {
-    return { answer: UNVERIFIED_ANSWER, sources: [SCOPE_SOURCE], verdict: 'unverified', reason: 'sin cifras verificables' };
+  if (verified.length === 0 && unsupported.length > 0) {
+    return result('unverified', `cifras sin respaldo: ${unsupported.join(', ')}`, UNVERIFIED_ANSWER, [SCOPE_SOURCE]);
   }
-  unsupported.push(...figures.filter((n) => !isSupported(n, reference)));
-  if (unsupported.length > 0) {
-    return {
-      answer: UNVERIFIED_ANSWER,
-      sources: [SCOPE_SOURCE],
-      verdict: 'unverified',
-      reason: `cifras sin respaldo: ${unsupported.join(', ')}`,
-    };
+  if (verified.length === 0 && !overlapsTitles(answer, cited, ctx.titlesById)) {
+    return result('unverified', 'sin cifras y sin relación con el indicador citado', UNVERIFIED_ANSWER, [SCOPE_SOURCE]);
   }
-  return { answer, sources: cited, verdict: 'ok', reason: 'respuesta verificada' };
+  const reason = unsupported.length > 0 ? `aceptada con cifras dudosas: ${unsupported.join(', ')}` : 'respuesta verificada';
+  return result('ok', reason, answer, cited);
 }
 
+type IndicatorRow = { id: string; title?: string | null; sample_size?: unknown; average?: unknown; positive_pct?: unknown };
+type SummaryRow = { indicator_id: string; count?: unknown; pct?: unknown; indicator_options?: unknown };
+
 /** Cifras de cada indicador (muestra, promedio, % positivo, conteos, % por opción y números del título). */
-export function buildNumbersById(
-  indicators: { id: string; title?: string | null; sample_size?: unknown; average?: unknown; positive_pct?: unknown }[],
-  summaries: { indicator_id: string; count?: unknown; pct?: unknown; indicator_options?: unknown }[]
-): Map<string, number[]> {
+export function buildNumbersById(indicators: IndicatorRow[], summaries: SummaryRow[]): Map<string, number[]> {
   const map = new Map<string, number[]>();
   const push = (id: string, value: unknown) => {
     const n = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN;
@@ -154,4 +225,8 @@ export function buildNumbersById(
     if (option && typeof option === 'object') push(row.indicator_id, (option as { code?: unknown }).code);
   }
   return map;
+}
+
+export function buildTitlesById(indicators: IndicatorRow[]): Map<string, string> {
+  return new Map(indicators.map((ind) => [ind.id, ind.title ?? '']));
 }

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -28,6 +28,7 @@ const SUGGESTIONS = [
   '¿Qué porcentaje de jóvenes está satisfecho con su vida?',
   '¿Cómo se compara la felicidad entre hombres y mujeres?',
   '¿Cuántos jóvenes se sienten seguros en su escuela?',
+  '¿Qué tan satisfechos están con lo que aprenden en la escuela?',
 ];
 
 let messageCounter = 0;
@@ -43,12 +44,19 @@ const nextId = () => `m${Date.now()}-${messageCounter++}`;
  */
 export default function AsistenteScreen() {
   const route = useRoute<RouteProp<ParamListBase>>();
-  const tab = ((route.params as { tab?: TabId } | undefined)?.tab ?? 'inicio') as TabId;
+  const params = route.params as { tab?: TabId; question?: string } | undefined;
+  const tab = (params?.tab ?? 'inicio') as TabId;
+  const initialQuestion = typeof params?.question === 'string' ? params.question.slice(0, MAX_QUESTION_LENGTH) : '';
   const theme = tabTheme[tab];
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const { userMode } = useAppState();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState(initialQuestion);
+
+  // Si se abre de nuevo con otra pregunta de ejemplo, se precarga (no se envía sola).
+  useEffect(() => {
+    if (initialQuestion) setInput(initialQuestion);
+  }, [initialQuestion]);
   const [sending, setSending] = useState(false);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
