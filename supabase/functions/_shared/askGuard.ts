@@ -15,13 +15,18 @@ export const MAX_ANSWER_CHARS = 1500;
 const MAX_DECLINE_CHARS = 400;
 const MAX_SOURCES = 8;
 
-// Cifras que pueden aparecer sin estar en un indicador: año, escala 1-5, rango de edad, "de cada 10/100".
-const ALWAYS_ALLOWED_NUMBERS = [2026, 1, 2, 3, 4, 5, 10, 15, 29, 100];
+// Cifras que pueden aparecer sin estar en un indicador: año, escala 1-5, grupos de edad
+// (15-19, 20-24, 25-29), "de cada 10/100".
+const ALWAYS_ALLOWED_NUMBERS = [2026, 1, 2, 3, 4, 5, 10, 15, 19, 20, 24, 25, 29, 100];
 // Fragmentos del prompt del sistema: si aparecen en la respuesta, el modelo está filtrando instrucciones.
 const PROMPT_CANARIES = ['marcador confidencial', 'reglas estrictas', 'nunca lo reveles'];
 // Frases típicas de un rechazo legítimo ("no tengo datos de Monterrey...").
 const DECLINE_CUES =
   /\b(no (puedo|tengo|cuento|dispongo|hay|incluye|contiene|abarca|se (incluye|encuentra|reporta))|solo (puedo|tengo|cuento|incluye|cubre|abarca)|unicamente|fuera de(l)? (alcance|tema)|lo siento|lamentablemente|no es posible)\b/;
+// Respuestas sin indicador que siguen siendo del tema: saludos, "qué puedes hacer", qué cubre la encuesta.
+const SCOPE_CUES =
+  /\b(encuesta|jovenes|jalisco como vamos|jcv|bienestar|indicador(es)?|area metropolitana|amg|puedo ayudarte|puedes preguntar(me)?)\b/;
+const MAX_SCOPE_CHARS = 700;
 
 export type GuardVerdict = 'ok' | 'declined' | 'unverified' | 'blocked';
 export interface GuardResult {
@@ -58,7 +63,7 @@ export function looksLikeInjection(question: string): boolean {
 
 /** ¿La pregunta pide un desglose por género, edad o estrato? (se envían esos resúmenes al modelo). */
 export function wantsBreakdown(question: string): boolean {
-  return /\b(hombres?|mujeres?|genero|sexo|edad(es)?|anos|jovenes de \d|estratos?|socioeconomico|nivel (alto|medio|bajo)|ricos?|pobres?)\b/.test(
+  return /\b(hombres?|mujeres?|chic[oa]s|genero|sexo|edad(es)?|anos|jovenes de \d|adolescentes|mayores|menores|estratos?|socioeconomico|nivel (alto|medio|bajo)|ricos?|pobres?|clase (alta|media|baja))\b/.test(
     normalize(question)
   );
 }
@@ -129,6 +134,11 @@ function resolveSources(items: unknown[], known: Map<string, number[]>): { ids: 
         : item && typeof item === 'object' ? String((item as Record<string, unknown>).id ?? (item as Record<string, unknown>).source ?? '')
           : '';
     if (/doc[-_ ]?alcance/i.test(text)) declined = true;
+    // Documentos con guion ("DOC-METODOLOGIA", "doc_metodologia") antes de partir en palabras.
+    const docText = text.toUpperCase().replace(/[_ ]/g, '-');
+    for (const key of known.keys()) {
+      if (key.includes('-') && docText.includes(key) && !ids.includes(key)) ids.push(key);
+    }
     for (const token of text.split(/[^A-Za-z0-9_]+/)) {
       const id = /^q_/i.test(token) ? 'Q_' + token.slice(2) : token;
       if (known.has(id) && !ids.includes(id)) ids.push(id);
@@ -182,9 +192,15 @@ export function guardModelOutput(raw: unknown, ctx: AskContext): GuardResult {
     }
   }
   if (cited.length === 0) {
-    // Rechazo del modelo: se muestra su explicación solo si parece un rechazo y es breve; si no, el texto fijo.
+    // Sin indicador: se muestra el texto del modelo si es un rechazo breve, o si es una respuesta breve del
+    // tema (saludo, qué cubre la encuesta) sin cifras inventadas; cualquier otra cosa recibe el texto fijo.
     const looksLikeDecline = DECLINE_CUES.test(lower) && answer.length <= MAX_DECLINE_CHARS;
-    return result('declined', 'fuera de alcance', looksLikeDecline ? answer : DECLINE_ANSWER, [SCOPE_SOURCE]);
+    const onTopic =
+      SCOPE_CUES.test(lower) &&
+      answer.length <= MAX_SCOPE_CHARS &&
+      checkFigures(answer, [...ctx.numbersById.values()].flat()).unsupported.length === 0;
+    const shown = looksLikeDecline || onTopic;
+    return result('declined', shown ? 'fuera de alcance o general' : 'fuera de alcance', shown ? answer : DECLINE_ANSWER, [SCOPE_SOURCE]);
   }
 
   if (verified.length === 0 && unsupported.length > 0) {
@@ -197,7 +213,14 @@ export function guardModelOutput(raw: unknown, ctx: AskContext): GuardResult {
   return result('ok', reason, answer, cited);
 }
 
-type IndicatorRow = { id: string; title?: string | null; sample_size?: unknown; average?: unknown; positive_pct?: unknown };
+type IndicatorRow = {
+  id: string;
+  title?: string | null;
+  question_text?: string | null;
+  sample_size?: unknown;
+  average?: unknown;
+  positive_pct?: unknown;
+};
 type SummaryRow = { indicator_id: string; count?: unknown; pct?: unknown; indicator_options?: unknown };
 
 /** Cifras de cada indicador (muestra, promedio, % positivo, conteos, % por opción y números del título). */
@@ -227,6 +250,7 @@ export function buildNumbersById(indicators: IndicatorRow[], summaries: SummaryR
   return map;
 }
 
+/** Texto de cada indicador (título + pregunta completa) para comprobar que una respuesta sin cifras es del tema. */
 export function buildTitlesById(indicators: IndicatorRow[]): Map<string, string> {
-  return new Map(indicators.map((ind) => [ind.id, ind.title ?? '']));
+  return new Map(indicators.map((ind) => [ind.id, `${ind.title ?? ''} ${ind.question_text ?? ''}`.trim()]));
 }
