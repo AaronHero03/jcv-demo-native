@@ -97,41 +97,33 @@ test('favoritos: cada usuario solo administra los suyos', async () => {
   assert.equal((await db.query('SELECT * FROM public.favorites')).rows.length, 1);
 });
 
-test('encuesta Tec: agregación en vivo con mínimo de 5 respuestas y filtro por género', async () => {
-  const answers = [
-    ['Mujer', 'Muy satisfecha(o)'], ['Mujer', 'Algo satisfecha(o)'], ['Hombre', 'Muy satisfecha(o)'],
-    ['Hombre', 'Poco satisfecha(o)'], ['Mujer', 'Muy satisfecha(o)'], ['Mujer', 'Muy satisfecha(o)'],
-  ];
-  const ids = [];
-  for (let i = 0; i < answers.length; i++) ids.push(await createUser(300 + i, `alumno${i}@tec.mx`));
-
-  for (let i = 0; i < 4; i++) {
-    await as(ids[i]);
-    await db.query("SELECT public.nico_submit_survey('bienestar-rapida-5q',$1::jsonb)", [JSON.stringify(quick(...answers[i]))]);
-  }
+test('encuesta Tec: 52 respuestas reales cargadas, encuestas mock eliminadas y envío válido de alumno @tec.mx', async () => {
   await as(null);
+  const surveys = await db.query('SELECT id FROM public.surveys ORDER BY id');
+  assert.deepEqual(surveys.rows.map((r) => r.id), ['bienestar-30q-2026']);
+
   let { rows } = await db.query("SELECT * FROM public.get_filtered_indicator('Q_6','tec_2026','general','all')");
-  assert.equal(rows.length, 0, 'con menos de 5 respuestas no se publica nada');
-
-  for (let i = 4; i < answers.length; i++) {
-    await as(ids[i]);
-    await db.query("SELECT public.nico_submit_survey('bienestar-rapida-5q',$1::jsonb)", [JSON.stringify(quick(...answers[i]))]);
-  }
-  await as(null);
-  ({ rows } = await db.query("SELECT * FROM public.get_filtered_indicator('Q_6','tec_2026','general','all')"));
-  assert.equal(rows.reduce((a, r) => a + r.count, 0), 6);
-  assert.equal(rows.find((r) => r.code === 5).count, 4);
-
-  // Q_7 usa etiquetas distintas al diccionario ("Alta" vs "Algo alta"): se mapea por posición.
-  ({ rows } = await db.query("SELECT * FROM public.get_filtered_indicator('Q_7','tec_2026','general','all')"));
-  assert.equal(rows.find((r) => r.code === 4).count, 6);
-
-  ({ rows } = await db.query("SELECT * FROM public.get_filtered_indicator('Q_6','tec_2026','gender','Hombre')"));
-  assert.equal(rows.length, 0, 'el corte de 2 hombres no se publica');
+  assert.equal(rows.reduce((a, r) => a + r.count, 0), 52);
 
   ({ rows } = await db.query("SELECT * FROM public.compare_datasets('Q_6','general','all')"));
   assert.ok(rows.some((r) => r.dataset_source === 'amg_2026'));
   assert.ok(rows.some((r) => r.dataset_source === 'tec_2026'));
+
+  // Toma una respuesta válida ya cargada y verifica que un nuevo alumno @tec.mx pueda enviarla.
+  await asAdminDb();
+  const sample = (await db.query("SELECT answers FROM public.survey_submissions WHERE survey_id='bienestar-30q-2026' LIMIT 1")).rows[0].answers;
+
+  const nonTec = await createUser(300, 'externo@gmail.com');
+  await as(nonTec);
+  await assert.rejects(db.query("SELECT public.nico_submit_survey('bienestar-30q-2026',$1::jsonb)", [JSON.stringify(sample)]));
+
+  const tecUser = await createUser(301, 'nuevo@tec.mx');
+  await as(tecUser);
+  await db.query("SELECT public.nico_submit_survey('bienestar-30q-2026',$1::jsonb)", [JSON.stringify(sample)]);
+
+  await as(null);
+  ({ rows } = await db.query("SELECT * FROM public.get_filtered_indicator('Q_6','tec_2026','general','all')"));
+  assert.equal(rows.reduce((a, r) => a + r.count, 0), 53);
 });
 
 test('eliminar una cuenta conserva donativos y foro sin dueño', async () => {

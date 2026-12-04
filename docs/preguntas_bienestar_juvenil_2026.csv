@@ -1,0 +1,31 @@
+﻿Numero,Seccion,Codigo,Clave_JSON,Pregunta
+1,Cómo te sientes,Q_6,f30_Q_6,"En general, ¿qué tan satisfecha(o) estás con tu vida?"
+2,Cómo te sientes,Q_8,f30_Q_8,"En general, ¿qué tan feliz eres?"
+3,Cómo te sientes,Q_10,f30_Q_10,¿Qué tan satisfecha(o) estás con tu vida afectiva o emocional?
+4,Cómo te sientes,T_Q_11_4,f30_T_Q_11_4,¿Con qué frecuencia te sientes triste?
+5,Tu tiempo y la tecnología,Q_21,f30_Q_21,"¿Con qué frecuencia te sientes apresurada(o), incluso para hacer las cosas que tienes que hacer?"
+6,Tu tiempo y la tecnología,T_Q_23_6,f30_T_Q_23_6,"En los últimos tres meses, ¿con qué frecuencia jugaste videojuegos?"
+7,Tu tiempo y la tecnología,T_Q_24_4,f30_T_Q_24_4,"En los últimos tres meses, ¿con qué frecuencia usaste aplicaciones de banca móvil (Banorte, BBVA, Santander, NU, etc.)?"
+8,Tu tiempo y la tecnología,Q_25,f30_Q_25,"¿Con qué frecuencia utilizas un chatbot de inteligencia artificial como ChatGPT, Copilot o Gemini?"
+9,Tu tiempo y la tecnología,Q_68,f30_Q_68,¿Cuál de las siguientes redes sociales utilizas con mayor frecuencia para informarte de política y asuntos públicos?
+10,Educación,Q_17,f30_Q_17,"Para ti, ¿qué importancia tiene hoy la educación superior?"
+11,Educación,T_Q_18_1,f30_T_Q_18_1,¿Qué tan importante crees que son las universidades para el desarrollo individual o personal?
+12,Educación,T_Q_19_2,f30_T_Q_19_2,¿Qué tan de acuerdo estás con que la sociedad valora demasiado la educación universitaria en la actualidad?
+13,Tu hogar y tu movilidad,Q_34,f30_Q_34,¿Con quién vives?
+14,Tu hogar y tu movilidad,Q_30,f30_Q_30,"En tu opinión, actualmente, ¿cuál consideras que es el problema más importante en tu familia?"
+15,Tu hogar y tu movilidad,Q_69,f30_Q_69,"¿Qué medio de transporte usas principalmente para desplazarte a tu trabajo, escuela o actividades diarias?"
+16,Salud y hábitos,Q_41,f30_Q_41,"La salud mental se refiere a tu bienestar emocional (estado de ánimo, tranquilidad, ansiedad, tristeza, estrés). Considerando esto, ¿cómo calificarías tu salud mental?"
+17,Salud y hábitos,Q_39,f30_Q_39,¿Cuántos días a la semana haces ejercicio o practicas un deporte?
+18,Salud y hábitos,Q_40,f30_Q_40,¿Cuántos días a la semana comes sanamente (frutas y verduras) o de forma sana y balanceada?
+19,Seguridad en tu colonia,T_Q_43_2,f30_T_Q_43_2,¿Qué tan seguro consideras que es vivir en tu colonia?
+20,Seguridad en tu colonia,T_Q_44_1,f30_T_Q_44_1,"¿Qué tan grave crees que son en tu colonia los asaltos en la calle y robo (de coches, autopartes, casas)?"
+21,Seguridad en tu colonia,T_Q_44_2,f30_T_Q_44_2,¿Qué tan grave crees que son en tu colonia el consumo o venta de drogas?
+22,Seguridad en tu colonia,T_Q_44_3,f30_T_Q_44_3,¿Qué tan grave crees que son en tu colonia los pleitos y la violencia callejera?
+23,Igualdad y justicia,T_Q_55_3,f30_T_Q_55_3,¿Qué tan de acuerdo estás con la frase: «En nuestra sociedad las mujeres tienen una situación de desventaja respecto de los hombres»?
+24,Igualdad y justicia,T_Q_55_4,f30_T_Q_55_4,¿Qué tan de acuerdo estás con la frase: «En nuestra sociedad los grupos indígenas están en desventaja con respecto a los demás»?
+25,Igualdad y justicia,Q_54,f30_Q_54,¿Cuál es tu nivel de satisfacción con la igualdad (en general) que existe en la ciudad?
+26,Confianza y participación,T_Q_65_12,f30_T_Q_65_12,¿Cuánta confianza tienes en la policía?
+27,Confianza y participación,T_Q_65_6,f30_T_Q_65_6,¿Cuánta confianza tienes en el gobierno municipal?
+28,Confianza y participación,Q_67,f30_Q_67,¿Con cuál de las siguientes frases te sientes más de acuerdo?
+29,Confianza y participación,T_Q_58_1,f30_T_Q_58_1,¿Qué tan de acuerdo estás con la afirmación: «Me encuentro satisfecha(o) con el barrio en el que vivo»?
+30,Confianza y participación,T_Q_59_3,f30_T_Q_59_3,¿Estás dispuesta(o) a protestar o manifestarte?
