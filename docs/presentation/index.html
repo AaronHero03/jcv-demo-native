@@ -1,881 +1,2907 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Jalisco Cómo Vamos — Mobile App Presentation</title>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
-<style>
-:root {
-  --navy: #003E79;
-  --navy-dark: #0A192F;
-  --yellow: #FFC425;
-  --orange: #F8981D;
-  --pink: #C60C46;
-  --green: #D5E04D;
-  --bg: #F7F8F6;
-  --surface: #FFFFFF;
-  --line: #E5E7EB;
-  --ink: #111827;
-  --ink-2: #374151;
-  --ink-3: #6B7280;
-  --sans: "Archivo", system-ui, -apple-system, sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, monospace;
-}
-
-* { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { height: 100%; overflow: hidden; background: #0B1320; color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
-
-.ic { width: 20px; height: 20px; display: inline-block; vertical-align: middle; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.ic-sm { width: 16px; height: 16px; }
-.ic-lg { width: 36px; height: 36px; }
-
-#viewport { position: fixed; inset: 0; display: grid; place-items: center; }
-#stage {
-  position: absolute; left: 50%; top: 50%;
-  width: 1920px; height: 1080px;
-  transform-origin: center center;
-  border-radius: 12px; overflow: hidden; background: var(--bg);
-  box-shadow: 0 32px 96px rgba(0,0,0,.55);
-}
-
-.slide {
-  position: absolute; inset: 0;
-  padding: 96px 140px 108px;
-  display: flex; flex-direction: column; justify-content: center;
-  opacity: 0; visibility: hidden; transform: translateX(26px);
-  transition: opacity .36s ease, transform .36s ease, visibility 0s linear .36s;
-  background: var(--bg);
-}
-.slide.is-on {
-  opacity: 1; visibility: visible; transform: translateX(0);
-  transition: opacity .36s ease, transform .36s ease;
-}
-.slide::before {
-  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 7px;
-  background: linear-gradient(90deg, var(--navy) 0 45%, var(--orange) 45% 62%, var(--pink) 62% 78%, var(--green) 78% 90%, var(--yellow) 90% 100%);
-}
-
-.slide .in { opacity: 0; transform: translateY(16px); }
-.slide.is-on .in { animation: rise .48s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: calc(var(--d, 0) * 1ms); }
-@keyframes rise { to { opacity: 1; transform: none; } }
-
-.tag { font-family: var(--mono); font-size: 18px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); font-weight: 700; display: flex; align-items: center; gap: 10px; }
-.tag b { color: var(--navy); }
-.h1 { font-size: 100px; line-height: 1.05; font-weight: 800; letter-spacing: -0.03em; }
-.h2 { font-size: 64px; line-height: 1.1; font-weight: 800; letter-spacing: -0.025em; margin-top: 12px; }
-.lead { font-size: 28px; line-height: 1.45; color: var(--ink-2); margin-top: 14px; max-width: 56ch; }
-.kbd { display: inline-block; font-family: var(--mono); font-size: 13px; background: rgba(0,62,121,.1); color: var(--navy); border: 1px solid rgba(0,62,121,.22); padding: 2px 7px; border-radius: 6px; font-weight: 700; vertical-align: middle; }
-
-/* HUD */
-#hud {
-  position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
-  z-index: 100; display: flex; align-items: center; gap: 10px;
-  background: rgba(15, 23, 42, .92); backdrop-filter: blur(12px);
-  border: 1px solid rgba(255,255,255,.15); border-radius: 999px;
-  padding: 8px 16px; color: #fff; font-family: var(--mono); font-size: 13px;
-  box-shadow: 0 12px 32px rgba(0,0,0,.35);
-}
-.hud-btn {
-  background: rgba(255,255,255,.12); border: none; color: #fff;
-  width: 34px; height: 34px; border-radius: 50%; cursor: pointer;
-  display: grid; place-items: center; transition: background .15s, color .15s;
-}
-.hud-btn:hover { background: var(--yellow); color: var(--navy); }
-.hud-btn:disabled { opacity: .3; cursor: default; }
-.hud-dots { display: flex; gap: 6px; padding: 0 4px; }
-.hud-dot { width: 8px; height: 8px; border-radius: 999px; border: none; background: rgba(255,255,255,.3); cursor: pointer; transition: all .2s; }
-.hud-dot.active { width: 24px; background: var(--yellow); }
-.hud-count { min-width: 58px; text-align: center; color: #E2E8F0; }
-.hud-hint { font-size: 12px; color: #94A3B8; padding-left: 8px; border-left: 1px solid rgba(255,255,255,.18); white-space: nowrap; }
-
-/* Overview */
-#overview {
-  position: fixed; inset: 0; z-index: 200; background: rgba(10, 20, 38, .95); backdrop-filter: blur(10px);
-  display: none; flex-direction: column; padding: 52px 80px; overflow-y: auto;
-}
-#overview.open { display: flex; }
-.ov-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 28px; }
-.ov-card {
-  background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16);
-  border-radius: 14px; padding: 22px; color: #fff; cursor: pointer; transition: all .16s;
-}
-.ov-card:hover, .ov-card.current { border-color: var(--yellow); background: rgba(255,255,255,.13); }
-
-.btn-primary {
-  margin-top: 48px; align-self: flex-start;
-  background: var(--yellow); color: var(--navy); border: none; border-radius: 14px;
-  padding: 20px 38px; font-size: 23px; font-weight: 800; cursor: pointer; transition: transform .15s;
-  display: inline-flex; align-items: center; gap: 12px;
-}
-.btn-primary:hover { transform: translateY(-2px); }
-
-/* Dark slides */
-.dark-slide { background: var(--navy-dark); color: #fff; }
-.dark-slide .tag { color: #CBD5E1; }
-.dark-slide .tag b { color: var(--yellow); }
-.dark-slide .lead { color: #E2E8F0; }
-
-.stat-row { display: flex; gap: 68px; margin-top: 64px; }
-.stat .v { font-size: 56px; font-weight: 800; color: var(--yellow); font-family: var(--mono); }
-.stat .l { font-size: 20px; color: #CBD5E1; margin-top: 6px; }
-
-/* Agenda & Flow cards */
-.agenda-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-top: 38px; }
-.agenda-btn {
-  background: var(--surface); border: 2px solid var(--line); border-radius: 20px;
-  padding: 22px 28px; text-align: left; cursor: pointer;
-  display: flex; align-items: center; gap: 20px; transition: all .16s;
-}
-.agenda-btn:hover, .agenda-btn.active { border-color: var(--navy); background: #EEF4FB; transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0,62,121,.12); }
-.agenda-btn h3 { font-size: 25px; font-weight: 800; color: var(--ink); }
-
-.flow-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px; margin-top: 52px; }
-.flow-card {
-  background: var(--surface); border: 2px solid var(--line); border-radius: 22px;
-  padding: 36px 30px; display: flex; flex-direction: column; gap: 14px;
-}
-.flow-num { font-family: var(--mono); font-size: 16px; font-weight: 700; color: var(--navy); background: #E6EEF7; padding: 6px 12px; border-radius: 8px; align-self: flex-start; }
-.flow-card h3 { font-size: 28px; font-weight: 800; }
-.flow-card p { font-size: 21px; color: var(--ink-2); line-height: 1.5; }
-
-/* App Map */
-.tab-grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; margin-top: 46px; }
-.tab-btn {
-  background: var(--surface); border: 2px solid var(--line); border-radius: 20px;
-  padding: 30px 24px; text-align: left; cursor: pointer; transition: all .18s;
-}
-.tab-btn:hover { transform: translateY(-4px); }
-.tab-btn.active { border-color: var(--navy); box-shadow: 0 16px 34px rgba(0,62,121,.14); }
-.tab-icon-wrap { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 16px; }
-.tab-btn h3 { font-size: 28px; font-weight: 800; }
-.tab-btn p { font-size: 18px; color: var(--ink-3); margin-top: 6px; }
-.route-bar {
-  margin-top: 34px; background: var(--navy); color: #fff; border-radius: 20px;
-  padding: 34px 40px; display: flex; justify-content: space-between; align-items: center; gap: 32px;
-}
-.route-pills { display: flex; gap: 12px; flex-wrap: wrap; }
-.route-pills span { background: rgba(255,255,255,.16); padding: 10px 18px; border-radius: 999px; font-family: var(--mono); font-size: 18px; }
-
-/* Colors */
-.swatch-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; margin-top: 46px; }
-.swatch-btn {
-  border: 3px solid transparent; border-radius: 20px; padding: 32px 24px; text-align: left;
-  cursor: pointer; transition: transform .16s; font-family: var(--sans);
-}
-.swatch-btn:hover { transform: translateY(-4px); }
-.swatch-btn.active { border-color: var(--ink); box-shadow: 0 12px 28px rgba(0,0,0,.16); }
-.swatch-btn b { font-size: 26px; display: block; }
-.swatch-btn span { font-family: var(--mono); font-size: 16px; opacity: .88; margin-top: 6px; display: block; }
-.preview-bar {
-  margin-top: 36px; border-radius: 18px; padding: 28px 36px;
-  display: flex; justify-content: space-between; align-items: center; font-size: 26px; font-weight: 800;
-  transition: all .25s; box-shadow: 0 14px 32px rgba(0,0,0,.08);
-}
-
-/* 3-Card Row */
-.cards-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; margin-top: 50px; }
-.card-big {
-  background: var(--surface); border: 1px solid var(--line); border-radius: 24px;
-  padding: 42px 36px; display: flex; flex-direction: column; gap: 16px;
-}
-.ico-badge { width: 64px; height: 64px; border-radius: 16px; background: #E6EEF7; color: var(--navy); display: grid; place-items: center; }
-.card-big h3 { font-size: 30px; font-weight: 800; color: var(--navy); }
-.card-big p { font-size: 22px; color: var(--ink-2); line-height: 1.5; }
-
-/* Platform VS */
-.vs-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; margin-top: 46px; }
-.vs-box {
-  background: var(--surface); border: 2px solid var(--line); border-radius: 24px;
-  padding: 44px; display: flex; flex-direction: column; gap: 24px;
-}
-.vs-box.win { border-color: var(--navy); box-shadow: 0 18px 40px rgba(0,62,121,.12); }
-.vs-row { font-size: 22px; color: var(--ink-2); line-height: 1.5; padding-left: 18px; border-left: 4px solid var(--line); }
-.vs-box.win .vs-row { border-left-color: var(--yellow); }
-.vs-row b { color: var(--ink); display: block; margin-bottom: 4px; }
-
-/* Database Tiers */
-.db-flow { display: grid; grid-template-columns: 1fr 48px 1fr 48px 1fr; align-items: center; margin-top: 50px; }
-.db-node {
-  background: var(--surface); border: 2px solid var(--line); border-radius: 22px;
-  padding: 36px 28px; cursor: pointer; transition: all .18s; text-align: center;
-}
-.db-node.active { border-color: var(--navy); background: var(--navy); color: #fff; box-shadow: 0 18px 36px rgba(0,62,121,.2); }
-.db-node.active .tag { color: var(--yellow); justify-content: center; }
-.db-node .tag { justify-content: center; }
-.db-node h3 { font-size: 28px; font-weight: 800; margin-top: 10px; }
-.db-node p { font-size: 20px; margin-top: 8px; opacity: .88; }
-.db-arrow { text-align: center; font-size: 32px; color: var(--ink-3); font-weight: 800; }
-.db-snippet {
-  margin-top: 34px; background: var(--navy-dark); color: #E2E8F0; border-radius: 18px;
-  padding: 28px 36px; font-family: var(--mono); font-size: 19px; line-height: 1.55;
-}
-
-/* ER Diagram */
-.er-top { display: flex; justify-content: space-between; align-items: flex-end; }
-.pills { display: flex; gap: 10px; }
-.pill { background: var(--surface); border: 2px solid var(--line); border-radius: 999px; padding: 10px 20px; font-size: 16px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
-.pill.active { background: var(--navy); color: #fff; border-color: var(--navy); }
-.pill .n-key { font-family: var(--mono); font-size: 12px; opacity: .7; }
-.er-canvas {
-  margin-top: 22px; height: 630px; background: var(--surface); border: 1px solid var(--line);
-  border-radius: 24px; position: relative; overflow: hidden;
-}
-.er-canvas svg { width: 100%; height: 100%; }
-.er-node { cursor: pointer; transition: opacity .2s; }
-.er-node.selected rect { stroke: var(--pink); stroke-width: 4; }
-.er-node.dim { opacity: .2; }
-.er-edge { stroke: #CBD5E1; stroke-width: 2.5; fill: none; transition: all .2s; }
-.er-edge.hi { stroke: var(--navy); stroke-width: 4; }
-.er-edge.dim { opacity: .14; }
-.er-pop {
-  position: absolute; right: 24px; bottom: 24px; width: 440px;
-  background: var(--navy-dark); color: #fff; border-radius: 18px; padding: 24px 28px;
-  box-shadow: 0 20px 44px rgba(0,0,0,.3);
-}
-.er-pop h4 { font-family: var(--mono); font-size: 22px; color: var(--yellow); }
-.er-pop p { font-size: 18px; color: #E2E8F0; margin-top: 6px; line-height: 1.45; }
-.er-pop .cols { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-.er-pop .cols span { background: rgba(255,255,255,.14); padding: 5px 10px; border-radius: 6px; font-family: var(--mono); font-size: 14px; }
-
-/* CRUD */
-.crud-wrap { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 36px; margin-top: 40px; align-items: start; }
-.crud-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
-.crud-btn {
-  background: var(--surface); border: 2px solid var(--line); border-radius: 16px;
-  padding: 20px; text-align: center; font-size: 22px; font-weight: 800; cursor: pointer;
-}
-.crud-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
-.crud-list { display: flex; flex-direction: column; gap: 16px; }
-.crud-item { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px 28px; }
-.crud-item b { font-size: 24px; color: var(--navy); display: block; }
-.crud-item span { font-size: 20px; color: var(--ink-2); margin-top: 6px; display: block; line-height: 1.45; }
-.crud-sim {
-  background: var(--navy-dark); color: #fff; border-radius: 22px; padding: 34px;
-  display: flex; flex-direction: column; gap: 18px;
-}
-.sim-btn {
-  background: var(--yellow); color: var(--navy); border: none; border-radius: 12px;
-  padding: 14px 24px; font-size: 19px; font-weight: 800; cursor: pointer; align-self: flex-start;
-  display: inline-flex; align-items: center; gap: 10px;
-}
-.sim-out {
-  background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.14); border-radius: 14px;
-  padding: 20px; font-family: var(--mono); font-size: 16px; line-height: 1.55; color: #A7F3D0; min-height: 170px;
-}
-
-/* Phones */
-.phones-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; margin-top: 32px; align-items: center; }
-.phone-unit { display: flex; gap: 32px; align-items: center; }
-.phone {
-  width: 320px; height: 620px; flex-shrink: 0; background: #111827; border-radius: 42px; padding: 12px;
-  box-shadow: 0 24px 56px rgba(15,23,42,.24); border: 3px solid #334155; display: flex; flex-direction: column; position: relative;
-}
-.phone-notch { width: 108px; height: 20px; background: #111827; border-radius: 0 0 12px 12px; position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 5; }
-.phone-ui { flex: 1; background: #003E79; border-radius: 30px; overflow: hidden; display: flex; flex-direction: column; cursor: zoom-in; }
-.phone-shot { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
-#lightbox { position: fixed; inset: 0; z-index: 300; background: rgba(10,20,38,.92); backdrop-filter: blur(10px); display: none; place-items: center; cursor: zoom-out; }
-#lightbox.open { display: grid; }
-#lightbox img { max-height: 90vh; max-width: 90vw; border-radius: 28px; box-shadow: 0 32px 96px rgba(0,0,0,.6); border: 4px solid #334155; }
-.ph-hdr { padding: 30px 18px 14px; font-weight: 800; font-size: 17px; display: flex; justify-content: space-between; align-items: center; }
-.ph-hdr span { display: inline-flex; align-items: center; gap: 8px; }
-.ph-body { flex: 1; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-.ph-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font-size: 14px; }
-.ph-tabs { height: 54px; background: #fff; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; text-align: center; font-size: 10px; font-weight: 700; color: var(--ink-3); }
-.ph-tabs > div { display: flex; flex-direction: column; align-items: center; gap: 3px; }
-.ph-cap h3 { font-size: 32px; font-weight: 800; color: var(--navy); }
-.ph-cap p { font-size: 22px; color: var(--ink-2); line-height: 1.5; margin-top: 10px; }
-.ph-cap .hint { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; font-family: var(--mono); font-size: 14px; background: #E6EEF7; color: var(--navy); padding: 6px 12px; border-radius: 8px; font-weight: 700; }
-
-.mini-btn { border: 1.5px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
-.mini-btn.on { background: var(--navy); color: #fff; border-color: var(--navy); }
-.bar-bg { height: 10px; background: #E5E7EB; border-radius: 999px; overflow: hidden; margin-top: 6px; }
-.bar-fill { height: 100%; border-radius: 999px; transition: width .35s ease; }
-.opt-row { display: flex; align-items: center; gap: 10px; cursor: pointer; }
-.radio-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #9CA3AF; flex-shrink: 0; }
-.opt-row.picked .radio-dot { border-color: #C60C46; background: #C60C46; box-shadow: inset 0 0 0 3px #fff; }
-</style>
-</head>
-<body>
-
-<!-- Custom SVG Icon Sprite (Zero Emojis) -->
-<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
-  <symbol id="ic-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/></symbol>
-  <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
-  <symbol id="ic-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
-  <symbol id="ic-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
-  <symbol id="ic-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
-  <symbol id="ic-menu" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></symbol>
-  <symbol id="ic-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
-  <symbol id="ic-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></symbol>
-  <symbol id="ic-wifi-off" viewBox="0 0 24 24"><path d="M2 2 22 22"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/><path d="M14.23 10.24a10.94 10.94 0 0 1 4.77 2.31"/><path d="M12 20h.01"/></symbol>
-  <symbol id="ic-bot" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="M12 8V4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></symbol>
-  <symbol id="ic-scale" viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M5 7h14"/><path d="m3 14 2-7 2 7a2 2 0 0 1-4 0Z"/><path d="m17 14 2-7 2 7a2 2 0 0 1-4 0Z"/></symbol>
-  <symbol id="ic-award" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></symbol>
-  <symbol id="ic-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol>
-  <symbol id="ic-building" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h1"/><path d="M14 7h1"/><path d="M9 11h1"/><path d="M14 11h1"/><path d="M9 15h1"/><path d="M14 15h1"/><path d="M10 21v-3h4v3"/></symbol>
-  <symbol id="ic-check" viewBox="0 0 24 24"><path d="m20 6-11 11-5-5"/></symbol>
-  <symbol id="ic-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/></symbol>
-  <symbol id="ic-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
-  <symbol id="ic-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
-  <symbol id="ic-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
-  <symbol id="ic-max" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
-</svg>
-
-<div id="viewport">
-  <div id="stage">
-
-    <!-- 1. COVER -->
-    <section class="slide dark-slide is-on" data-title="Overview">
-      <div class="tag in" style="--d:40"><b>JCV_APP</b> &middot; PROJECT PRESENTATION</div>
-      <h1 class="h1 in" style="--d:110">Jalisco Cómo Vamos<br><span style="color:var(--yellow)">Mobile App</span></h1>
-      <p class="lead in" style="--d:180">A mobile app for young people to check local data, answer surveys, join discussions, and ask an AI assistant.</p>
-      <div class="stat-row in" style="--d:250">
-        <div class="stat"><div class="v">177</div><div class="l">Local Indicators</div></div>
-        <div class="stat"><div class="v">22+</div><div class="l">App Screens</div></div>
-        <div class="stat"><div class="v">14</div><div class="l">Database Tables</div></div>
-        <div class="stat"><div class="v">SDK 58</div><div class="l">Expo + React Native</div></div>
-      </div>
-      <button class="btn-primary in" style="--d:320" onclick="go(1)">Start Presentation <svg class="ic"><use href="#ic-right"/></svg></button>
-    </section>
-
-    <!-- 2. AGENDA -->
-    <section class="slide" data-title="Agenda">
-      <div class="tag in" style="--d:40"><b>AGENDA</b> &middot; MAIN TOPICS</div>
-      <h2 class="h2 in" style="--d:90">What We Will Cover</h2>
-      <div class="agenda-grid in" style="--d:160">
-        <button class="agenda-btn active" data-go="2" onclick="go(2)"><span class="flow-num">01</span><h3>Final application map</h3></button>
-        <button class="agenda-btn" data-go="4" onclick="go(4)"><span class="flow-num">02</span><h3>Design rationale</h3></button>
-        <button class="agenda-btn" data-go="6" onclick="go(6)"><span class="flow-num">03</span><h3>Development platform used (React Native, Flutter)</h3></button>
-        <button class="agenda-btn" data-go="7" onclick="go(7)"><span class="flow-num">04</span><h3>Database used by the application</h3></button>
-        <button class="agenda-btn" data-go="8" onclick="go(8)"><span class="flow-num">05</span><h3>Database model (ER diagram)</h3></button>
-        <button class="agenda-btn" data-go="9" onclick="go(9)"><span class="flow-num">06</span><h3>Summary of CRUD operations</h3></button>
-        <button class="agenda-btn" data-go="10" style="grid-column:span 2" onclick="go(10)"><span class="flow-num">07</span><h3>Key screenshots of the application</h3></button>
-      </div>
-    </section>
-
-    <!-- 3. FINAL APPLICATION MAP: 4 LEVELS -->
-    <section class="slide" data-title="Final Application Map">
-      <div class="tag in" style="--d:40"><b>01</b> &middot; FINAL APPLICATION MAP</div>
-      <h2 class="h2 in" style="--d:90">How the App Is Organized</h2>
-      <p class="lead in" style="--d:130">The app uses 4 simple navigation levels so users never get lost.</p>
-      <div class="flow-4 in" style="--d:190">
-        <div class="flow-card"><span class="flow-num">LEVEL 1</span><h3>Welcome Screen</h3><p>Users sign in, create an account, or enter as a guest.</p></div>
-        <div class="flow-card"><span class="flow-num">LEVEL 2</span><h3>Side Menu (Drawer)</h3><p>Holds Donations, About, Help, Privacy, and Admin tools.</p></div>
-        <div class="flow-card"><span class="flow-num">LEVEL 3</span><h3>5 Bottom Tabs</h3><p>Inicio, Explorar, Participar, Comunidad, and Perfil.</p></div>
-        <div class="flow-card"><span class="flow-num">LEVEL 4</span><h3>Tab History</h3><p>Each tab remembers its own open screens when you switch.</p></div>
-      </div>
-    </section>
-
-    <!-- 4. FINAL APPLICATION MAP: INTERACTIVE TABS -->
-    <section class="slide" data-title="App Map: 5 Tabs">
-      <div class="tag in" style="--d:40"><b>01</b> &middot; FINAL APPLICATION MAP</div>
-      <h2 class="h2 in" style="--d:90">Explore the 5 Main Tabs</h2>
-      <p class="lead in" style="--d:130">Each tab groups related screens so users can navigate quickly.</p>
-
-      <div class="tab-grid-5 in" style="--d:180">
-        <button class="tab-btn active" onclick="pickTab(0)"><div class="tab-icon-wrap" style="background:#003E79;color:#fff"><svg class="ic"><use href="#ic-home"/></svg></div><h3>Inicio</h3><p>Home &amp; Highlights</p></button>
-        <button class="tab-btn" onclick="pickTab(1)"><div class="tab-icon-wrap" style="background:#F8981D;color:#003E79"><svg class="ic"><use href="#ic-search"/></svg></div><h3>Explorar</h3><p>177 Indicators</p></button>
-        <button class="tab-btn" onclick="pickTab(2)"><div class="tab-icon-wrap" style="background:#C60C46;color:#fff"><svg class="ic"><use href="#ic-edit"/></svg></div><h3>Participar</h3><p>Live Surveys</p></button>
-        <button class="tab-btn" onclick="pickTab(3)"><div class="tab-icon-wrap" style="background:#D5E04D;color:#003E79"><svg class="ic"><use href="#ic-users"/></svg></div><h3>Comunidad</h3><p>News &amp; Forum</p></button>
-        <button class="tab-btn" onclick="pickTab(4)"><div class="tab-icon-wrap" style="background:#FFC425;color:#003E79"><svg class="ic"><use href="#ic-user"/></svg></div><h3>Perfil</h3><p>Account &amp; Tec ID</p></button>
-      </div>
-
-      <div class="route-bar in" style="--d:240">
-        <div>
-          <div class="tag" style="color:var(--yellow)" id="tabSub">TAB 1 · NAVY (#003E79)</div>
-          <div style="font-size:28px;font-weight:800;margin-top:6px" id="tabTitle">Inicio Screens</div>
-        </div>
-        <div class="route-pills" id="tabPills"></div>
-      </div>
-    </section>
-
-    <!-- 5. DESIGN RATIONALE: COLORS -->
-    <section class="slide" data-title="Design Rationale: Colors">
-      <div class="tag in" style="--d:40"><b>02</b> &middot; DESIGN RATIONALE</div>
-      <h2 class="h2 in" style="--d:90">Clear Colors for Every Section</h2>
-      <p class="lead in" style="--d:130">Each tab has its own brand color so users always know where they are.</p>
-
-      <div class="swatch-grid in" style="--d:180">
-        <button class="swatch-btn active" style="background:#003E79;color:#fff" onclick="pickColor(0)"><b>Inicio</b><span>#003E79</span></button>
-        <button class="swatch-btn" style="background:#F8981D;color:#003E79" onclick="pickColor(1)"><b>Explorar</b><span>#F8981D</span></button>
-        <button class="swatch-btn" style="background:#C60C46;color:#fff" onclick="pickColor(2)"><b>Participar</b><span>#C60C46</span></button>
-        <button class="swatch-btn" style="background:#D5E04D;color:#003E79" onclick="pickColor(3)"><b>Comunidad</b><span>#D5E04D</span></button>
-        <button class="swatch-btn" style="background:#FFC425;color:#003E79" onclick="pickColor(4)"><b>Perfil</b><span>#FFC425</span></button>
-      </div>
-
-      <div class="preview-bar in" id="colorPreview" style="--d:240;background:#003E79;color:#fff">
-        <span style="display:inline-flex;align-items:center;gap:14px"><svg class="ic"><use href="#ic-menu"/></svg><span id="colorLabel">Inicio — Main Dashboard</span></span>
-        <span style="display:inline-flex;align-items:center;gap:8px;font-size:19px;opacity:.92"><svg class="ic"><use href="#ic-bot"/></svg> AI Assistant</span>
-      </div>
-    </section>
-
-    <!-- 6. DESIGN RATIONALE: OFFLINE & SECURITY -->
-    <section class="slide" data-title="Design Rationale: Security">
-      <div class="tag in" style="--d:40"><b>02</b> &middot; DESIGN RATIONALE</div>
-      <h2 class="h2 in" style="--d:90">Built for Offline Use &amp; Safety</h2>
-      <p class="lead in" style="--d:130">The app works without internet and protects user data with strong security rules.</p>
-      <div class="cards-3 in" style="--d:190">
-        <div class="card-big"><div class="ico-badge"><svg class="ic ic-lg"><use href="#ic-wifi-off"/></svg></div><h3>Works Offline</h3><p>All 177 local indicators are saved inside the app, so you can read them anytime.</p></div>
-        <div class="card-big"><div class="ico-badge"><svg class="ic ic-lg"><use href="#ic-lock"/></svg></div><h3>Safe Data Storage</h3><p>Login tokens stay in the phone's secure vault, and survey drafts are encrypted.</p></div>
-        <div class="card-big"><div class="ico-badge"><svg class="ic ic-lg"><use href="#ic-shield"/></svg></div><h3>Auto-Lock Timer</h3><p>After 5 minutes of no activity, the app asks for FaceID, fingerprint, or PIN.</p></div>
-      </div>
-    </section>
-
-    <!-- 7. DEVELOPMENT PLATFORM -->
-    <section class="slide" data-title="Development Platform">
-      <div class="tag in" style="--d:40"><b>03</b> &middot; DEVELOPMENT PLATFORM USED</div>
-      <h2 class="h2 in" style="--d:90">React Native (Expo) vs. Flutter</h2>
-
-      <div class="vs-2 in" style="--d:160">
-        <div class="vs-box win">
-          <h3 style="font-size:34px;font-weight:800;color:var(--navy);display:flex;align-items:center;gap:12px">React Native 0.88 + Expo 58 <svg class="ic" style="color:#166534"><use href="#ic-check"/></svg></h3>
-          <div class="vs-row"><b>Same Language Everywhere</b>Uses TypeScript for both the mobile app and the server functions.</div>
-          <div class="vs-row"><b>Official Security Tools</b>Built-in tools for FaceID, secure storage, and data encryption.</div>
-          <div class="vs-row"><b>Easy Cloud Builds</b>EAS builds iOS and Android apps in the cloud from one config file.</div>
-        </div>
-        <div class="vs-box">
-          <h3 style="font-size:34px;font-weight:800;color:var(--ink-2)">Flutter (Not Chosen)</h3>
-          <div class="vs-row"><b>Different Language</b>Uses Dart, so code cannot be shared with our TypeScript backend.</div>
-          <div class="vs-row"><b>Third-Party Plugins</b>Needs extra community packages for secure storage and biometrics.</div>
-          <div class="vs-row"><b>Manual Setup</b>Requires editing Android and iOS native files by hand.</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 8. DATABASE USED -->
-    <section class="slide" data-title="Database Used">
-      <div class="tag in" style="--d:40"><b>04</b> &middot; DATABASE USED BY THE APPLICATION</div>
-      <h2 class="h2 in" style="--d:90">3-Part Database &amp; Storage System</h2>
-      <p class="lead in" style="--d:130">Data moves safely between the phone, server functions, and cloud database.</p>
-
-      <div class="db-flow in" style="--d:180">
-        <div class="db-node active" onclick="pickDb(0)"><div class="tag">PHONE</div><h3>SecureStore + Cache</h3><p>Login tokens &amp; encrypted drafts</p></div>
-        <div class="db-arrow">&harr;</div>
-        <div class="db-node" onclick="pickDb(1)"><div class="tag">SERVER</div><h3>Edge Functions</h3><p>AI Assistant &amp; Stripe payments</p></div>
-        <div class="db-arrow">&harr;</div>
-        <div class="db-node" onclick="pickDb(2)"><div class="tag">CLOUD DB</div><h3>Supabase PostgreSQL</h3><p>14 tables + Row Level Security</p></div>
-      </div>
-
-      <pre class="db-snippet in" id="dbSnippet" style="--d:240"></pre>
-    </section>
-
-    <!-- 9. DATABASE MODEL (ER DIAGRAM) -->
-    <section class="slide" data-title="Database Model (ER)">
-      <div class="er-top in" style="--d:40">
-        <div>
-          <div class="tag"><b>05</b> &middot; DATABASE MODEL</div>
-          <h2 class="h2" style="margin-top:8px">Database Structure (14 Tables)</h2>
-        </div>
-        <div class="pills">
-          <button class="pill active" onclick="filterEr('all', 0)">All</button>
-          <button class="pill" onclick="filterEr('analytics', 1)">Data</button>
-          <button class="pill" onclick="filterEr('surveys', 2)">Surveys</button>
-          <button class="pill" onclick="filterEr('community', 3)">Community</button>
-          <button class="pill" onclick="filterEr('auth', 4)">Users &amp; Pay</button>
-        </div>
-      </div>
-
-      <div class="er-canvas in" style="--d:120">
-        <svg viewBox="0 0 1400 620" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748B"/>
-            </marker>
-          </defs>
-          <path class="er-edge" data-r="dimensions indicators" d="M 220 90 L 300 90" marker-end="url(#arr)"/>
-          <path class="er-edge" data-r="indicators indicator_options" d="M 500 90 L 580 90" marker-end="url(#arr)"/>
-          <path class="er-edge" data-r="indicator_options indicator_summaries" d="M 790 90 L 870 90" marker-end="url(#arr)"/>
-          <path class="er-edge" data-r="indicators indicator_summaries" d="M 400 124 L 400 156 L 985 156 L 985 124" marker-end="url(#arr)"/>
-          <path class="er-edge" data-r="surveys survey_questions" d="M 220 260 L 300 260" marker-end="url(#arr)"/>
-          <path class="er-edge" data-r="indicators survey_questions" d="M 400 124 L 400 226" marker-end="url(#arr)"/>
-          <path class="er-edge" data-r="surveys survey_submissions" d="M 130 294 L 130 390 L 300 390" marker-end="url(#arr)"/>
-          <path class="er-edge" data-r="profiles survey_submissions" d="M 600 294 L 500 385" marker-end="url(#arr)"/>
-          <path class="er-edge" data-r="profiles favorites" d="M 790 260 L 870 260" marker-end="url(#arr)"/>
-          <path class="er-edge" data-r="profiles donations" d="M 790 280 L 870 385" marker-end="url(#arr)"/>
-          <path class="er-edge" data-r="profiles forum_topics" d="M 660 294 L 660 510 L 500 510" marker-end="url(#arr)"/>
-          <path class="er-edge" data-r="forum_topics forum_replies" d="M 500 530 L 580 530" marker-end="url(#arr)"/>
-          <path class="er-edge" data-r="profiles forum_replies" d="M 685 294 L 685 496" marker-end="url(#arr)"/>
-
-          <g class="er-node" data-t="dimensions" data-d="analytics" onclick="pickEr('dimensions')"><rect x="40" y="56" width="180" height="68" rx="12" fill="#003E79"/><text x="130" y="96" text-anchor="middle" fill="#fff" font-size="18" font-weight="700" font-family="JetBrains Mono">dimensions</text></g>
-          <g class="er-node selected" data-t="indicators" data-d="analytics" onclick="pickEr('indicators')"><rect x="300" y="56" width="200" height="68" rx="12" fill="#003E79"/><text x="400" y="96" text-anchor="middle" fill="#fff" font-size="18" font-weight="700" font-family="JetBrains Mono">indicators</text></g>
-          <g class="er-node" data-t="indicator_options" data-d="analytics" onclick="pickEr('indicator_options')"><rect x="580" y="56" width="210" height="68" rx="12" fill="#003E79"/><text x="685" y="96" text-anchor="middle" fill="#fff" font-size="17" font-weight="700" font-family="JetBrains Mono">indicator_options</text></g>
-          <g class="er-node" data-t="indicator_summaries" data-d="analytics" onclick="pickEr('indicator_summaries')"><rect x="870" y="56" width="230" height="68" rx="12" fill="#003E79"/><text x="985" y="96" text-anchor="middle" fill="#fff" font-size="17" font-weight="700" font-family="JetBrains Mono">indicator_summaries</text></g>
-
-          <g class="er-node" data-t="surveys" data-d="surveys" onclick="pickEr('surveys')"><rect x="40" y="226" width="180" height="68" rx="12" fill="#C60C46"/><text x="130" y="266" text-anchor="middle" fill="#fff" font-size="18" font-weight="700" font-family="JetBrains Mono">surveys</text></g>
-          <g class="er-node" data-t="survey_questions" data-d="surveys" onclick="pickEr('survey_questions')"><rect x="300" y="226" width="200" height="68" rx="12" fill="#C60C46"/><text x="400" y="266" text-anchor="middle" fill="#fff" font-size="17" font-weight="700" font-family="JetBrains Mono">survey_questions</text></g>
-          <g class="er-node" data-t="survey_submissions" data-d="surveys" onclick="pickEr('survey_submissions')"><rect x="300" y="356" width="200" height="68" rx="12" fill="#C60C46"/><text x="400" y="396" text-anchor="middle" fill="#fff" font-size="16" font-weight="700" font-family="JetBrains Mono">survey_submissions</text></g>
-
-          <g class="er-node" data-t="profiles" data-d="auth" onclick="pickEr('profiles')"><rect x="580" y="226" width="210" height="68" rx="12" fill="#FFC425"/><text x="685" y="266" text-anchor="middle" fill="#003E79" font-size="18" font-weight="800" font-family="JetBrains Mono">profiles</text></g>
-          <g class="er-node" data-t="favorites" data-d="auth" onclick="pickEr('favorites')"><rect x="870" y="226" width="230" height="68" rx="12" fill="#FFC425"/><text x="985" y="266" text-anchor="middle" fill="#003E79" font-size="18" font-weight="800" font-family="JetBrains Mono">favorites</text></g>
-          <g class="er-node" data-t="donations" data-d="auth" onclick="pickEr('donations')"><rect x="870" y="356" width="230" height="68" rx="12" fill="#F8981D"/><text x="985" y="396" text-anchor="middle" fill="#003E79" font-size="18" font-weight="800" font-family="JetBrains Mono">donations</text></g>
-          <g class="er-node" data-t="assistant_logs" data-d="auth" onclick="pickEr('assistant_logs')"><rect x="1150" y="56" width="210" height="68" rx="12" fill="#475569"/><text x="1255" y="96" text-anchor="middle" fill="#fff" font-size="17" font-weight="700" font-family="JetBrains Mono">assistant_logs</text></g>
-
-          <g class="er-node" data-t="news" data-d="community" onclick="pickEr('news')"><rect x="40" y="496" width="180" height="68" rx="12" fill="#D5E04D"/><text x="130" y="536" text-anchor="middle" fill="#003E79" font-size="18" font-weight="800" font-family="JetBrains Mono">news</text></g>
-          <g class="er-node" data-t="forum_topics" data-d="community" onclick="pickEr('forum_topics')"><rect x="300" y="496" width="200" height="68" rx="12" fill="#D5E04D"/><text x="400" y="536" text-anchor="middle" fill="#003E79" font-size="18" font-weight="800" font-family="JetBrains Mono">forum_topics</text></g>
-          <g class="er-node" data-t="forum_replies" data-d="community" onclick="pickEr('forum_replies')"><rect x="580" y="496" width="210" height="68" rx="12" fill="#D5E04D"/><text x="685" y="536" text-anchor="middle" fill="#003E79" font-size="18" font-weight="800" font-family="JetBrains Mono">forum_replies</text></g>
-        </svg>
-
-        <div class="er-pop" id="erPop"></div>
-      </div>
-    </section>
-
-    <!-- 10. SUMMARY OF CRUD OPERATIONS -->
-    <section class="slide" data-title="Summary of CRUD">
-      <div class="tag in" style="--d:40"><b>06</b> &middot; SUMMARY OF CRUD OPERATIONS</div>
-      <h2 class="h2 in" style="--d:90">How Data Is Created, Read, Updated &amp; Deleted</h2>
-
-      <div class="crud-wrap in" style="--d:160">
-        <div>
-          <div class="crud-btns">
-            <button class="crud-btn active" onclick="pickCrud(0)">Create</button>
-            <button class="crud-btn" onclick="pickCrud(1)">Read</button>
-            <button class="crud-btn" onclick="pickCrud(2)">Update</button>
-            <button class="crud-btn" onclick="pickCrud(3)">Delete</button>
-          </div>
-          <div class="crud-list" id="crudList"></div>
-        </div>
-
-        <div class="crud-sim">
-          <div class="tag" style="color:var(--yellow)">TEST IT LIVE</div>
-          <h3 style="font-size:28px;font-weight:800" id="simTitle">Try Create Operation</h3>
-          <button class="sim-btn" onclick="runSim()"><svg class="ic ic-sm"><use href="#ic-play"/></svg> Run Example</button>
-          <pre class="sim-out" id="simOut">// Run the example to see how the server responds</pre>
-        </div>
-      </div>
-    </section>
-
-    <!-- 11. KEY SCREENSHOTS 1 -->
-    <section class="slide" data-title="Screenshots: Welcome &amp; Home">
-      <div class="tag in" style="--d:40"><b>07</b> &middot; KEY SCREENSHOTS (1 / 3)</div>
-      <h2 class="h2 in" style="--d:90">Login &amp; Home Screen</h2>
-
-      <div class="phones-2 in" style="--d:160">
-        <div class="phone-unit">
-          <div class="phone"><div class="phone-notch"></div><div class="phone-ui" onclick="openZoom('screenshots/01-welcome.png')"><img class="phone-shot" src="screenshots/01-welcome.png" alt="Welcome Screen" /></div></div>
-          <div class="ph-cap"><h3>Welcome Screen</h3><p>Users can sign in, register, reset their password with a code, or explore without an account.</p><span class="hint"><svg class="ic ic-sm"><use href="#ic-lock"/></svg> Safe Login</span></div>
-        </div>
-
-        <div class="phone-unit">
-          <div class="phone"><div class="phone-notch"></div><div class="phone-ui" onclick="openZoom('screenshots/02-home.png')"><img class="phone-shot" src="screenshots/02-home.png" alt="Home Screen" /></div></div>
-          <div class="ph-cap"><h3>Home (Inicio)</h3><p>Shows local well-being data from 1,207 youth in the AMG, quick AI questions, and top indicators.</p><span class="hint">177 Indicators</span></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 12. KEY SCREENSHOTS 2 -->
-    <section class="slide" data-title="Screenshots: Compare &amp; Surveys">
-      <div class="tag in" style="--d:40"><b>07</b> &middot; KEY SCREENSHOTS (2 / 3)</div>
-      <h2 class="h2 in" style="--d:90">Compare Data &amp; Answer Surveys</h2>
-
-      <div class="phones-2 in" style="--d:160">
-        <div class="phone-unit">
-          <div class="phone"><div class="phone-notch"></div><div class="phone-ui" onclick="openZoom('screenshots/03-compare.png')"><img class="phone-shot" src="screenshots/03-compare.png" alt="Compare A/B Screen" /></div></div>
-          <div class="ph-cap"><h3>Compare A/B</h3><p>Compares results by gender, age, or area, and contrasts city data with live Tec responses.</p><span class="hint"><svg class="ic ic-sm"><use href="#ic-scale"/></svg> Live Charts</span></div>
-        </div>
-
-        <div class="phone-unit">
-          <div class="phone"><div class="phone-notch"></div><div class="phone-ui" onclick="openZoom('screenshots/04-survey.png')"><img class="phone-shot" src="screenshots/04-survey.png" alt="Participate Surveys Screen" /></div></div>
-          <div class="ph-cap"><h3>Participate &amp; Surveys</h3><p>Offers a quick 5-question survey and the full 29-question survey with encrypted local drafts.</p><span class="hint"><svg class="ic ic-sm"><use href="#ic-edit"/></svg> Encrypted Drafts</span></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 13. KEY SCREENSHOTS 3 -->
-    <section class="slide" data-title="Screenshots: AI &amp; Profile">
-      <div class="tag in" style="--d:40"><b>07</b> &middot; KEY SCREENSHOTS (3 / 3)</div>
-      <h2 class="h2 in" style="--d:90">AI Assistant &amp; User Profile</h2>
-
-      <div class="phones-2 in" style="--d:160">
-        <div class="phone-unit">
-          <div class="phone"><div class="phone-notch"></div><div class="phone-ui" onclick="openZoom('screenshots/05-assistant.png')"><img class="phone-shot" src="screenshots/05-assistant.png" alt="AI Assistant Screen" /></div></div>
-          <div class="ph-cap"><h3>AI Assistant</h3><p>Protected behind user login. Gemini answers citizen questions using real survey numbers.</p><span class="hint"><svg class="ic ic-sm"><use href="#ic-bot"/></svg> Gemini /ask</span></div>
-        </div>
-
-        <div class="phone-unit">
-          <div class="phone"><div class="phone-notch"></div><div class="phone-ui" onclick="openZoom('screenshots/06-profile.png')"><img class="phone-shot" src="screenshots/06-profile.png" alt="Profile Screen" /></div></div>
-          <div class="ph-cap"><h3>User Profile</h3><p>Manages saved favorites, @tec.mx student verification, and account access in one place.</p><span class="hint"><svg class="ic ic-sm"><use href="#ic-award"/></svg> Tec Verification</span></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 14. CLOSING -->
-    <section class="slide dark-slide" data-title="Summary">
-      <div class="tag in" style="--d:40"><b>SUMMARY</b> &middot; JALISCO CÓMO VAMOS</div>
-      <h1 class="h1 in" style="--d:110">Clear Civic Data.<br><span style="color:var(--yellow)">Safe by Design.</span></h1>
-      <div class="stat-row in" style="--d:200">
-        <div class="stat"><div class="v">177</div><div class="l">Indicators Offline + Cloud</div></div>
-        <div class="stat"><div class="v">MASVS</div><div class="l">Encrypted &amp; Biometric Lock</div></div>
-        <div class="stat"><div class="v">EAS</div><div class="l">Ready for iOS &amp; Android</div></div>
-      </div>
-      <button class="btn-primary in" style="--d:280" onclick="go(0)"><svg class="ic"><use href="#ic-left"/></svg> Back to Start</button>
-    </section>
-
-  </div>
-</div>
-
-<div id="hud">
-  <button class="hud-btn" id="prevBtn" onclick="step(-1)" title="Previous (Left)"><svg class="ic ic-sm"><use href="#ic-left"/></svg></button>
-  <div class="hud-dots" id="hudDots"></div>
-  <span class="hud-count" id="hudCount">01 / 14</span>
-  <button class="hud-btn" id="nextBtn" onclick="step(1)" title="Next (Right)"><svg class="ic ic-sm"><use href="#ic-right"/></svg></button>
-  <button class="hud-btn" onclick="toggleOverview()" title="Grid"><svg class="ic ic-sm"><use href="#ic-grid"/></svg></button>
-  <button class="hud-btn" onclick="toggleFS()" title="Fullscreen"><svg class="ic ic-sm"><use href="#ic-max"/></svg></button>
-</div>
-
-<div id="overview">
-  <div style="display:flex;justify-content:space-between;align-items:center;color:#fff">
-    <h2 style="font-size:32px;font-weight:800">All Slides</h2>
-    <button class="btn-primary" style="margin:0;padding:12px 24px;font-size:16px" onclick="toggleOverview(false)">Close (Esc)</button>
-  </div>
-  <div class="ov-grid" id="ovGrid"></div>
-</div>
-
-<div id="lightbox" onclick="closeZoom()"><img id="lightboxImg" src="" alt="Screenshot preview" /></div>
-
-<script>
-const slides = [...document.querySelectorAll('.slide')];
-const stage = document.getElementById('stage');
-const hudDots = document.getElementById('hudDots');
-const hudCount = document.getElementById('hudCount');
-const prevBtn = document.getElementById('prevBtn');
-const nextBtn = document.getElementById('nextBtn');
-const overview = document.getElementById('overview');
-const ovGrid = document.getElementById('ovGrid');
-let idx = 0;
-
-function fit() {
-  const s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080) * 0.96;
-  stage.style.transform = `translate(-50%, -50%) scale(${s})`;
-}
-window.addEventListener('resize', fit); fit();
-
-slides.forEach((s, i) => {
-  const d = document.createElement('button');
-  d.className = 'hud-dot' + (i === 0 ? ' active' : '');
-  d.onclick = () => go(i);
-  hudDots.appendChild(d);
-
-  const c = document.createElement('div');
-  c.className = 'ov-card' + (i === 0 ? ' current' : '');
-  c.innerHTML = `<div style="font-family:var(--mono);font-size:13px;color:var(--yellow)">SLIDE ${String(i+1).padStart(2,'0')}</div><div style="font-size:20px;font-weight:700;margin-top:6px">${s.dataset.title}</div>`;
-  c.onclick = () => { go(i); toggleOverview(false); };
-  ovGrid.appendChild(c);
-});
-
-function go(n) {
-  idx = Math.max(0, Math.min(slides.length - 1, n));
-  slides.forEach((s, i) => s.classList.toggle('is-on', i === idx));
-  [...hudDots.children].forEach((d, i) => d.classList.toggle('active', i === idx));
-  [...ovGrid.children].forEach((c, i) => c.classList.toggle('current', i === idx));
-  hudCount.textContent = `${String(idx+1).padStart(2,'0')} / ${String(slides.length).padStart(2,'0')}`;
-  prevBtn.disabled = idx === 0;
-  nextBtn.disabled = idx === slides.length - 1;
-}
-function step(d) { go(idx + d); }
-function toggleOverview(f) { overview.classList.toggle('open', f !== undefined ? f : !overview.classList.contains('open')); }
-function toggleFS() { !document.fullscreenElement ? document.documentElement.requestFullscreen().catch(()=>{}) : document.exitFullscreen().catch(()=>{}); }
-
-/* ---- SLIDE 2: AGENDA ---- */
-const agendaBtns = [...document.querySelectorAll('.agenda-btn')];
-let agendaIdx = 0;
-function pickAgenda(i) {
-  agendaIdx = (i + agendaBtns.length) % agendaBtns.length;
-  agendaBtns.forEach((b, k) => b.classList.toggle('active', k === agendaIdx));
-}
-
-/* ---- SLIDE 4: TABS ---- */
-const tabKeys = ['inicio', 'explorar', 'participar', 'comunidad', 'perfil'];
-const tabData = {
-  inicio: ['TAB 1 · NAVY (#003E79)', 'Inicio Screens', ['Home (Root)', 'Indicator Detail', 'Compare A/B', 'City Map', 'AI Assistant']],
-  explorar: ['TAB 2 · ORANGE (#F8981D)', 'Explorar Screens', ['Explore (Root)', 'Indicator Detail', 'Compare A/B', 'City Map', 'AI Assistant']],
-  participar: ['TAB 3 · DARK PINK (#C60C46)', 'Participar Screens', ['Surveys List (Root)', 'Questionnaire', 'Thank You']],
-  comunidad: ['TAB 4 · GREEN (#D5E04D)', 'Comunidad Screens', ['Community (Root)', 'News', 'Forum', 'Topic & Replies']],
-  perfil: ['TAB 5 · YELLOW (#FFC425)', 'Perfil Screens', ['Profile (Root)', 'Saved Favorites', 'Tec Verification']]
-};
-let tabIdx = 0;
-function pickTab(i) {
-  tabIdx = (i + tabKeys.length) % tabKeys.length;
-  document.querySelectorAll('.tab-btn').forEach((b, k) => b.classList.toggle('active', k === tabIdx));
-  const [sub, title, pills] = tabData[tabKeys[tabIdx]];
-  document.getElementById('tabSub').textContent = sub;
-  document.getElementById('tabTitle').textContent = title;
-  document.getElementById('tabPills').innerHTML = pills.map(p => `<span>${p}</span>`).join('');
-}
-pickTab(0);
-
-/* ---- SLIDE 5: COLORS ---- */
-const swatches = [
-  ['#003E79', '#fff', 'Inicio — Main Dashboard'],
-  ['#F8981D', '#003E79', 'Explorar — Search & Compare'],
-  ['#C60C46', '#fff', 'Participar — Answer Surveys'],
-  ['#D5E04D', '#003E79', 'Comunidad — News & Forum'],
-  ['#FFC425', '#003E79', 'Perfil — Saved Items & ID']
-];
-let colorIdx = 0;
-function pickColor(i) {
-  colorIdx = (i + swatches.length) % swatches.length;
-  document.querySelectorAll('.swatch-btn').forEach((b, k) => b.classList.toggle('active', k === colorIdx));
-  const [bg, fg, label] = swatches[colorIdx];
-  const p = document.getElementById('colorPreview');
-  p.style.background = bg; p.style.color = fg;
-  document.getElementById('colorLabel').textContent = label;
-}
-pickColor(0);
-
-/* ---- SLIDE 8: DB TIERS ---- */
-const dbSnippets = [
-  `await SecureStore.setItemAsync("supabase.auth.token", jwt);\nconst safeDraft = await encryptDraft(answers); // Encrypted on device`,
-  `POST /functions/v1/ask  (Authorization: Bearer <User Token>)\n{ "question": "What do young people think about parks?" }`,
-  `SELECT * FROM get_filtered_indicator('ind_bienestar', 'tec_2026', 'gender', 'Mujer');`
-];
-let dbIdx = 0;
-function pickDb(i) {
-  dbIdx = (i + dbSnippets.length) % dbSnippets.length;
-  document.querySelectorAll('.db-node').forEach((n, k) => n.classList.toggle('active', k === dbIdx));
-  document.getElementById('dbSnippet').textContent = dbSnippets[dbIdx];
-}
-pickDb(0);
-
-/* ---- SLIDE 9: ER DIAGRAM ---- */
-const erOrder = ['dimensions','indicators','indicator_options','indicator_summaries','surveys','survey_questions','survey_submissions','profiles','favorites','donations','assistant_logs','news','forum_topics','forum_replies'];
-const erDoms = ['all', 'analytics', 'surveys', 'community', 'auth'];
-const erMeta = {
-  dimensions: ['Topics that group the 177 indicators.', ['PK id', 'name', 'sort_order']],
-  indicators: ['177 local survey indicators and their scores.', ['PK id', 'FK dimension_id', 'positive_pct', 'is_published']],
-  indicator_options: ['Answer choices for each indicator.', ['PK id', 'FK indicator_id', 'code', 'is_positive']],
-  indicator_summaries: ['Saved city results by gender, age, and area.', ['PK id', 'FK indicator_id', 'FK option_id', 'filter_type', 'pct']],
-  surveys: ['Active surveys users can answer.', ['PK id', 'title', 'is_active']],
-  survey_questions: ['Questions inside each survey.', ['PK id', 'FK survey_id', 'FK indicator_id', 'options (JSONB)']],
-  survey_submissions: ['User answers (one per user per survey).', ['PK id', 'FK survey_id', 'FK user_id', 'answers (JSONB)']],
-  profiles: ['User info, role, and @tec.mx status.', ['PK id', 'role', 'is_tec_verified', 'first_name', 'phone']],
-  favorites: ['Indicators and news saved by the user.', ['PK user_id', 'PK item_id', 'item_type']],
-  donations: ['Stripe donation records.', ['PK id', 'FK user_id', 'amount_mxn', 'status']],
-  assistant_logs: ['AI usage logs (never saves what you asked).', ['PK id', 'status_code', 'question_length']],
-  news: ['Local news articles and summaries.', ['PK id', 'title', 'source', 'is_published']],
-  forum_topics: ['Community discussion posts.', ['PK id', 'FK user_id', 'title', 'is_published']],
-  forum_replies: ['Comments on a discussion post.', ['PK id', 'FK topic_id', 'FK user_id', 'body']]
-};
-let curErDomIdx = 0;
-let curErDom = 'all';
-let curErTbl = 'indicators';
-
-function getVisibleErTables() {
-  return [...document.querySelectorAll('.er-node')]
-    .filter(n => curErDom === 'all' || n.dataset.d === curErDom)
-    .map(n => n.dataset.t);
-}
-function pickEr(t) {
-  curErTbl = t;
-  document.querySelectorAll('.er-node').forEach(n => n.classList.toggle('selected', n.dataset.t === t));
-  document.querySelectorAll('.er-edge').forEach(e => e.classList.toggle('hi', e.dataset.r.split(' ').includes(t)));
-  const [desc, cols] = erMeta[t];
-  document.getElementById('erPop').innerHTML = `<h4>public.${t}</h4><p>${desc}</p><div class="cols">${cols.map(c=>`<span>${c}</span>`).join('')}</div>`;
-}
-function filterEr(d, btnIdx) {
-  curErDomIdx = (btnIdx + erDoms.length) % erDoms.length;
-  curErDom = d;
-  document.querySelectorAll('.er-top .pill').forEach((p, k) => p.classList.toggle('active', k === curErDomIdx));
-  document.querySelectorAll('.er-node').forEach(n => n.classList.toggle('dim', d !== 'all' && n.dataset.d !== d));
-  document.querySelectorAll('.er-edge').forEach(e => e.classList.toggle('dim', d !== 'all'));
-  const vis = getVisibleErTables();
-  if (!vis.includes(curErTbl) && vis.length) pickEr(vis[0]);
-}
-function stepErSection(dir) {
-  const nextIdx = (curErDomIdx + dir + erDoms.length) % erDoms.length;
-  filterEr(erDoms[nextIdx], nextIdx);
-}
-pickEr('indicators');
-
-/* ---- SLIDE 10: CRUD + SIMULATOR ---- */
-const crudOps = ['C', 'R', 'U', 'D'];
-const crudNames = ['Create', 'Read', 'Update', 'Delete'];
-const crudInfo = {
-  C: [['Submit a Survey', 'Saves one response per user using nico_submit_survey().'], ['Post in the Forum', 'Signed-in users can start new topics and write replies.'], ['Start a Donation', 'Creates a safe Stripe checkout session on the server.']],
-  R: [['Compare Results', 'Reads offline data or compares AMG 2026 with live Tec 2026.'], ['Read Profile & Saved Items', 'Security rules only show your own profile and favorites.']],
-  U: [['Verify @tec.mx Email', 'Database trigger gives the Tec badge after email confirmation.'], ['Confirm Donation', 'Stripe webhook marks the donation as paid.']],
-  D: [['Delete Account', 'Removes the user account and hides personal info on old posts.'], ['Remove Saved Items', 'Deletes a favorite or clears a local survey draft.']]
-};
-const simOutputs = {
-  C: `> POST /rest/v1/rpc/nico_submit_survey\n> User checked (auth.uid = 8f3a...)\n< 200 OK { "saved": true, "draft_cleared": true }`,
-  R: `> POST /rest/v1/rpc/compare_datasets\n> Filter: { indicator: "ind_bienestar", group: "Women" }\n< 200 OK { "amg_2026": 64.2, "tec_2026": 71.8 }`,
-  U: `> TRIGGER: user confirmed @tec.mx email\n< UPDATED profiles SET role = 'tec_verified'`,
-  D: `> POST /functions/v1/delete-account\n> Cleaning personal data...\n< 200 OK { "account_deleted": true }`
-};
-let crudIdx = 0;
-function pickCrud(i) {
-  crudIdx = (i + 4) % 4;
-  const op = crudOps[crudIdx];
-  document.querySelectorAll('.crud-btn').forEach((b, k) => b.classList.toggle('active', k === crudIdx));
-  document.getElementById('crudList').innerHTML = crudInfo[op].map(([t, d]) => `<div class="crud-item"><b>${t}</b><span>${d}</span></div>`).join('');
-  document.getElementById('simTitle').textContent = `Try ${crudNames[crudIdx]} Operation`;
-  runSim();
-}
-function runSim() { document.getElementById('simOut').textContent = simOutputs[crudOps[crudIdx]]; }
-pickCrud(0);
-
-/* ---- SCREENSHOT LIGHTBOX ---- */
-const lightbox = document.getElementById('lightbox');
-const lightboxImg = document.getElementById('lightboxImg');
-function openZoom(src) { lightboxImg.src = src; lightbox.classList.add('open'); }
-function closeZoom() { lightbox.classList.remove('open'); }
-
-/* ---- FULL KEYBOARD CONTROLLER ---- */
-window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { toggleOverview(false); closeZoom(); return; }
-  if (e.key.toLowerCase() === 'g') { toggleOverview(); return; }
-  if (e.key.toLowerCase() === 'f') { toggleFS(); return; }
-  if (overview.classList.contains('open')) return;
-
-  // Slide navigation
-  if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); step(1); return; }
-  if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); step(-1); return; }
-  if (e.key === 'Home') { go(0); return; }
-  if (e.key === 'End') { go(slides.length - 1); return; }
-
-  // Within-slide interactive controls (Up / Down / Enter / 1-7)
-  const up = e.key === 'ArrowUp';
-  const down = e.key === 'ArrowDown';
-  const enter = e.key === 'Enter';
-  const num = /^[1-7]$/.test(e.key) ? Number(e.key) : null;
-
-  if (idx === 0 && enter) { go(1); }
-  else if (idx === 1) { // Agenda
-    if (down) { e.preventDefault(); pickAgenda(agendaIdx + 1); }
-    else if (up) { e.preventDefault(); pickAgenda(agendaIdx - 1); }
-    else if (enter) { go(Number(agendaBtns[agendaIdx].dataset.go)); }
-    else if (num) { go(Number(agendaBtns[num - 1].dataset.go)); }
-  }
-  else if (idx === 3) { // 5 Tabs
-    if (down) { e.preventDefault(); pickTab(tabIdx + 1); }
-    else if (up) { e.preventDefault(); pickTab(tabIdx - 1); }
-    else if (num && num <= 5) { pickTab(num - 1); }
-  }
-  else if (idx === 4) { // Colors
-    if (down) { e.preventDefault(); pickColor(colorIdx + 1); }
-    else if (up) { e.preventDefault(); pickColor(colorIdx - 1); }
-    else if (num && num <= 5) { pickColor(num - 1); }
-  }
-  else if (idx === 7) { // DB Tiers
-    if (down) { e.preventDefault(); pickDb(dbIdx + 1); }
-    else if (up) { e.preventDefault(); pickDb(dbIdx - 1); }
-    else if (num && num <= 3) { pickDb(num - 1); }
-  }
-  else if (idx === 8) { // ER Diagram: Up/Down cycles DB sections
-    if (down) { e.preventDefault(); stepErSection(1); }
-    else if (up) { e.preventDefault(); stepErSection(-1); }
-    else if (num && num <= 5) { filterEr(erDoms[num - 1], num - 1); }
-  }
-  else if (idx === 9) { // CRUD
-    if (down) { e.preventDefault(); pickCrud(crudIdx + 1); }
-    else if (up) { e.preventDefault(); pickCrud(crudIdx - 1); }
-    else if (num && num <= 4) { pickCrud(num - 1); }
-    else if (enter) { e.preventDefault(); runSim(); }
-  }
-  else if (idx === 13 && enter) { go(0); }
-});
-</script>
-</body>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Jalisco Cómo Vamos — Mobile App Presentation</title>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap"
+			rel="stylesheet"
+		/>
+		<style>
+			:root {
+				--navy: #003e79;
+				--navy-dark: #0a192f;
+				--yellow: #ffc425;
+				--orange: #f8981d;
+				--pink: #c60c46;
+				--green: #d5e04d;
+				--bg: #f7f8f6;
+				--surface: #ffffff;
+				--line: #e5e7eb;
+				--ink: #111827;
+				--ink-2: #374151;
+				--ink-3: #6b7280;
+				--sans: "Archivo", system-ui, -apple-system, sans-serif;
+				--mono: "JetBrains Mono", ui-monospace, monospace;
+			}
+
+			* {
+				box-sizing: border-box;
+				margin: 0;
+				padding: 0;
+			}
+			html,
+			body {
+				height: 100%;
+				overflow: hidden;
+				background: #0b1320;
+				color: var(--ink);
+				font-family: var(--sans);
+				-webkit-font-smoothing: antialiased;
+			}
+
+			.ic {
+				width: 20px;
+				height: 20px;
+				display: inline-block;
+				vertical-align: middle;
+				flex-shrink: 0;
+				stroke: currentColor;
+				fill: none;
+				stroke-width: 2;
+				stroke-linecap: round;
+				stroke-linejoin: round;
+			}
+			.ic-sm {
+				width: 16px;
+				height: 16px;
+			}
+			.ic-lg {
+				width: 36px;
+				height: 36px;
+			}
+
+			#viewport {
+				position: fixed;
+				inset: 0;
+				display: grid;
+				place-items: center;
+			}
+			#stage {
+				position: absolute;
+				left: 50%;
+				top: 50%;
+				width: 1920px;
+				height: 1080px;
+				transform-origin: center center;
+				border-radius: 12px;
+				overflow: hidden;
+				background: var(--bg);
+				box-shadow: 0 32px 96px rgba(0, 0, 0, 0.55);
+			}
+
+			.slide {
+				position: absolute;
+				inset: 0;
+				padding: 96px 140px 108px;
+				display: flex;
+				flex-direction: column;
+				justify-content: center;
+				opacity: 0;
+				visibility: hidden;
+				transform: translateX(26px);
+				transition:
+					opacity 0.36s ease,
+					transform 0.36s ease,
+					visibility 0s linear 0.36s;
+				background: var(--bg);
+			}
+			.slide.is-on {
+				opacity: 1;
+				visibility: visible;
+				transform: translateX(0);
+				transition:
+					opacity 0.36s ease,
+					transform 0.36s ease;
+			}
+			.slide::before {
+				content: "";
+				position: absolute;
+				left: 0;
+				right: 0;
+				top: 0;
+				height: 7px;
+				background: linear-gradient(
+					90deg,
+					var(--navy) 0 45%,
+					var(--orange) 45% 62%,
+					var(--pink) 62% 78%,
+					var(--green) 78% 90%,
+					var(--yellow) 90% 100%
+				);
+			}
+
+			.slide .in {
+				opacity: 0;
+				transform: translateY(16px);
+			}
+			.slide.is-on .in {
+				animation: rise 0.48s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+				animation-delay: calc(var(--d, 0) * 1ms);
+			}
+			@keyframes rise {
+				to {
+					opacity: 1;
+					transform: none;
+				}
+			}
+
+			.tag {
+				font-family: var(--mono);
+				font-size: 18px;
+				letter-spacing: 0.12em;
+				text-transform: uppercase;
+				color: var(--ink-3);
+				font-weight: 700;
+				display: flex;
+				align-items: center;
+				gap: 10px;
+			}
+			.tag b {
+				color: var(--navy);
+			}
+			.h1 {
+				font-size: 100px;
+				line-height: 1.05;
+				font-weight: 800;
+				letter-spacing: -0.03em;
+			}
+			.h2 {
+				font-size: 64px;
+				line-height: 1.1;
+				font-weight: 800;
+				letter-spacing: -0.025em;
+				margin-top: 12px;
+			}
+			.lead {
+				font-size: 28px;
+				line-height: 1.45;
+				color: var(--ink-2);
+				margin-top: 14px;
+				max-width: 56ch;
+			}
+			.kbd {
+				display: inline-block;
+				font-family: var(--mono);
+				font-size: 13px;
+				background: rgba(0, 62, 121, 0.1);
+				color: var(--navy);
+				border: 1px solid rgba(0, 62, 121, 0.22);
+				padding: 2px 7px;
+				border-radius: 6px;
+				font-weight: 700;
+				vertical-align: middle;
+			}
+
+			/* HUD */
+			#hud {
+				position: fixed;
+				left: 50%;
+				bottom: 20px;
+				transform: translateX(-50%);
+				z-index: 100;
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				background: rgba(15, 23, 42, 0.92);
+				backdrop-filter: blur(12px);
+				border: 1px solid rgba(255, 255, 255, 0.15);
+				border-radius: 999px;
+				padding: 8px 16px;
+				color: #fff;
+				font-family: var(--mono);
+				font-size: 13px;
+				box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+			}
+			.hud-btn {
+				background: rgba(255, 255, 255, 0.12);
+				border: none;
+				color: #fff;
+				width: 34px;
+				height: 34px;
+				border-radius: 50%;
+				cursor: pointer;
+				display: grid;
+				place-items: center;
+				transition:
+					background 0.15s,
+					color 0.15s;
+			}
+			.hud-btn:hover {
+				background: var(--yellow);
+				color: var(--navy);
+			}
+			.hud-btn:disabled {
+				opacity: 0.3;
+				cursor: default;
+			}
+			.hud-dots {
+				display: flex;
+				gap: 6px;
+				padding: 0 4px;
+			}
+			.hud-dot {
+				width: 8px;
+				height: 8px;
+				border-radius: 999px;
+				border: none;
+				background: rgba(255, 255, 255, 0.3);
+				cursor: pointer;
+				transition: all 0.2s;
+			}
+			.hud-dot.active {
+				width: 24px;
+				background: var(--yellow);
+			}
+			.hud-count {
+				min-width: 58px;
+				text-align: center;
+				color: #e2e8f0;
+			}
+			.hud-hint {
+				font-size: 12px;
+				color: #94a3b8;
+				padding-left: 8px;
+				border-left: 1px solid rgba(255, 255, 255, 0.18);
+				white-space: nowrap;
+			}
+
+			/* Overview */
+			#overview {
+				position: fixed;
+				inset: 0;
+				z-index: 200;
+				background: rgba(10, 20, 38, 0.95);
+				backdrop-filter: blur(10px);
+				display: none;
+				flex-direction: column;
+				padding: 52px 80px;
+				overflow-y: auto;
+			}
+			#overview.open {
+				display: flex;
+			}
+			.ov-grid {
+				display: grid;
+				grid-template-columns: repeat(4, 1fr);
+				gap: 18px;
+				margin-top: 28px;
+			}
+			.ov-card {
+				background: rgba(255, 255, 255, 0.07);
+				border: 1px solid rgba(255, 255, 255, 0.16);
+				border-radius: 14px;
+				padding: 22px;
+				color: #fff;
+				cursor: pointer;
+				transition: all 0.16s;
+			}
+			.ov-card:hover,
+			.ov-card.current {
+				border-color: var(--yellow);
+				background: rgba(255, 255, 255, 0.13);
+			}
+
+			.btn-primary {
+				margin-top: 48px;
+				align-self: flex-start;
+				background: var(--yellow);
+				color: var(--navy);
+				border: none;
+				border-radius: 14px;
+				padding: 20px 38px;
+				font-size: 23px;
+				font-weight: 800;
+				cursor: pointer;
+				transition: transform 0.15s;
+				display: inline-flex;
+				align-items: center;
+				gap: 12px;
+			}
+			.btn-primary:hover {
+				transform: translateY(-2px);
+			}
+
+			/* Dark slides */
+			.dark-slide {
+				background: var(--navy-dark);
+				color: #fff;
+			}
+			.dark-slide .tag {
+				color: #cbd5e1;
+			}
+			.dark-slide .tag b {
+				color: var(--yellow);
+			}
+			.dark-slide .lead {
+				color: #e2e8f0;
+			}
+
+			.stat-row {
+				display: flex;
+				gap: 68px;
+				margin-top: 64px;
+			}
+			.stat .v {
+				font-size: 56px;
+				font-weight: 800;
+				color: var(--yellow);
+				font-family: var(--mono);
+			}
+			.stat .l {
+				font-size: 20px;
+				color: #cbd5e1;
+				margin-top: 6px;
+			}
+
+			/* Agenda & Flow cards */
+			.agenda-grid {
+				display: grid;
+				grid-template-columns: repeat(2, 1fr);
+				gap: 18px;
+				margin-top: 38px;
+			}
+			.agenda-btn {
+				background: var(--surface);
+				border: 2px solid var(--line);
+				border-radius: 20px;
+				padding: 22px 28px;
+				text-align: left;
+				cursor: pointer;
+				display: flex;
+				align-items: center;
+				gap: 20px;
+				transition: all 0.16s;
+			}
+			.agenda-btn:hover,
+			.agenda-btn.active {
+				border-color: var(--navy);
+				background: #eef4fb;
+				transform: translateY(-2px);
+				box-shadow: 0 10px 24px rgba(0, 62, 121, 0.12);
+			}
+			.agenda-btn h3 {
+				font-size: 25px;
+				font-weight: 800;
+				color: var(--ink);
+			}
+
+			.flow-4 {
+				display: grid;
+				grid-template-columns: repeat(4, 1fr);
+				gap: 26px;
+				margin-top: 52px;
+			}
+			.flow-card {
+				background: var(--surface);
+				border: 2px solid var(--line);
+				border-radius: 22px;
+				padding: 36px 30px;
+				display: flex;
+				flex-direction: column;
+				gap: 14px;
+			}
+			.flow-num {
+				font-family: var(--mono);
+				font-size: 16px;
+				font-weight: 700;
+				color: var(--navy);
+				background: #e6eef7;
+				padding: 6px 12px;
+				border-radius: 8px;
+				align-self: flex-start;
+			}
+			.flow-card h3 {
+				font-size: 28px;
+				font-weight: 800;
+			}
+			.flow-card p {
+				font-size: 21px;
+				color: var(--ink-2);
+				line-height: 1.5;
+			}
+
+			/* App Map */
+			.tab-grid-5 {
+				display: grid;
+				grid-template-columns: repeat(5, 1fr);
+				gap: 20px;
+				margin-top: 46px;
+			}
+			.tab-btn {
+				background: var(--surface);
+				border: 2px solid var(--line);
+				border-radius: 20px;
+				padding: 30px 24px;
+				text-align: left;
+				cursor: pointer;
+				transition: all 0.18s;
+			}
+			.tab-btn:hover {
+				transform: translateY(-4px);
+			}
+			.tab-btn.active {
+				border-color: var(--navy);
+				box-shadow: 0 16px 34px rgba(0, 62, 121, 0.14);
+			}
+			.tab-icon-wrap {
+				width: 44px;
+				height: 44px;
+				border-radius: 12px;
+				display: grid;
+				place-items: center;
+				margin-bottom: 16px;
+			}
+			.tab-btn h3 {
+				font-size: 28px;
+				font-weight: 800;
+			}
+			.tab-btn p {
+				font-size: 18px;
+				color: var(--ink-3);
+				margin-top: 6px;
+			}
+			.route-bar {
+				margin-top: 34px;
+				background: var(--navy);
+				color: #fff;
+				border-radius: 20px;
+				padding: 34px 40px;
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				gap: 32px;
+			}
+			.route-pills {
+				display: flex;
+				gap: 12px;
+				flex-wrap: wrap;
+			}
+			.route-pills span {
+				background: rgba(255, 255, 255, 0.16);
+				padding: 10px 18px;
+				border-radius: 999px;
+				font-family: var(--mono);
+				font-size: 18px;
+			}
+
+			/* Colors */
+			.swatch-grid {
+				display: grid;
+				grid-template-columns: repeat(5, 1fr);
+				gap: 20px;
+				margin-top: 46px;
+			}
+			.swatch-btn {
+				border: 3px solid transparent;
+				border-radius: 20px;
+				padding: 32px 24px;
+				text-align: left;
+				cursor: pointer;
+				transition: transform 0.16s;
+				font-family: var(--sans);
+			}
+			.swatch-btn:hover {
+				transform: translateY(-4px);
+			}
+			.swatch-btn.active {
+				border-color: var(--ink);
+				box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
+			}
+			.swatch-btn b {
+				font-size: 26px;
+				display: block;
+			}
+			.swatch-btn span {
+				font-family: var(--mono);
+				font-size: 16px;
+				opacity: 0.88;
+				margin-top: 6px;
+				display: block;
+			}
+			.preview-bar {
+				margin-top: 36px;
+				border-radius: 18px;
+				padding: 28px 36px;
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				font-size: 26px;
+				font-weight: 800;
+				transition: all 0.25s;
+				box-shadow: 0 14px 32px rgba(0, 0, 0, 0.08);
+			}
+
+			/* 3-Card Row */
+			.cards-3 {
+				display: grid;
+				grid-template-columns: repeat(3, 1fr);
+				gap: 30px;
+				margin-top: 50px;
+			}
+			.card-big {
+				background: var(--surface);
+				border: 1px solid var(--line);
+				border-radius: 24px;
+				padding: 42px 36px;
+				display: flex;
+				flex-direction: column;
+				gap: 16px;
+			}
+			.ico-badge {
+				width: 64px;
+				height: 64px;
+				border-radius: 16px;
+				background: #e6eef7;
+				color: var(--navy);
+				display: grid;
+				place-items: center;
+			}
+			.card-big h3 {
+				font-size: 30px;
+				font-weight: 800;
+				color: var(--navy);
+			}
+			.card-big p {
+				font-size: 22px;
+				color: var(--ink-2);
+				line-height: 1.5;
+			}
+
+			/* Platform VS */
+			.vs-2 {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 36px;
+				margin-top: 46px;
+			}
+			.vs-box {
+				background: var(--surface);
+				border: 2px solid var(--line);
+				border-radius: 24px;
+				padding: 44px;
+				display: flex;
+				flex-direction: column;
+				gap: 24px;
+			}
+			.vs-box.win {
+				border-color: var(--navy);
+				box-shadow: 0 18px 40px rgba(0, 62, 121, 0.12);
+			}
+			.vs-row {
+				font-size: 22px;
+				color: var(--ink-2);
+				line-height: 1.5;
+				padding-left: 18px;
+				border-left: 4px solid var(--line);
+			}
+			.vs-box.win .vs-row {
+				border-left-color: var(--yellow);
+			}
+			.vs-row b {
+				color: var(--ink);
+				display: block;
+				margin-bottom: 4px;
+			}
+
+			/* Database Tiers */
+			.db-flow {
+				display: grid;
+				grid-template-columns: 1fr 48px 1fr 48px 1fr;
+				align-items: center;
+				margin-top: 50px;
+			}
+			.db-node {
+				background: var(--surface);
+				border: 2px solid var(--line);
+				border-radius: 22px;
+				padding: 36px 28px;
+				cursor: pointer;
+				transition: all 0.18s;
+				text-align: center;
+			}
+			.db-node.active {
+				border-color: var(--navy);
+				background: var(--navy);
+				color: #fff;
+				box-shadow: 0 18px 36px rgba(0, 62, 121, 0.2);
+			}
+			.db-node.active .tag {
+				color: var(--yellow);
+				justify-content: center;
+			}
+			.db-node .tag {
+				justify-content: center;
+			}
+			.db-node h3 {
+				font-size: 28px;
+				font-weight: 800;
+				margin-top: 10px;
+			}
+			.db-node p {
+				font-size: 20px;
+				margin-top: 8px;
+				opacity: 0.88;
+			}
+			.db-arrow {
+				text-align: center;
+				font-size: 32px;
+				color: var(--ink-3);
+				font-weight: 800;
+			}
+			.db-snippet {
+				margin-top: 34px;
+				background: var(--navy-dark);
+				color: #e2e8f0;
+				border-radius: 18px;
+				padding: 28px 36px;
+				font-family: var(--mono);
+				font-size: 19px;
+				line-height: 1.55;
+			}
+
+			/* ER Diagram */
+			.er-top {
+				display: flex;
+				justify-content: space-between;
+				align-items: flex-end;
+			}
+			.pills {
+				display: flex;
+				gap: 10px;
+			}
+			.pill {
+				background: var(--surface);
+				border: 2px solid var(--line);
+				border-radius: 999px;
+				padding: 10px 20px;
+				font-size: 16px;
+				font-weight: 700;
+				cursor: pointer;
+				display: inline-flex;
+				align-items: center;
+				gap: 8px;
+			}
+			.pill.active {
+				background: var(--navy);
+				color: #fff;
+				border-color: var(--navy);
+			}
+			.pill .n-key {
+				font-family: var(--mono);
+				font-size: 12px;
+				opacity: 0.7;
+			}
+			.er-canvas {
+				margin-top: 22px;
+				height: 630px;
+				background: var(--surface);
+				border: 1px solid var(--line);
+				border-radius: 24px;
+				position: relative;
+				overflow: hidden;
+			}
+			.er-canvas svg {
+				width: 100%;
+				height: 100%;
+			}
+			.er-node {
+				cursor: pointer;
+				transition: opacity 0.2s;
+			}
+			.er-node.selected rect {
+				stroke: var(--pink);
+				stroke-width: 4;
+			}
+			.er-node.dim {
+				opacity: 0.2;
+			}
+			.er-edge {
+				stroke: #cbd5e1;
+				stroke-width: 2.5;
+				fill: none;
+				transition: all 0.2s;
+			}
+			.er-edge.hi {
+				stroke: var(--navy);
+				stroke-width: 4;
+			}
+			.er-edge.dim {
+				opacity: 0.14;
+			}
+			.er-pop {
+				position: absolute;
+				right: 24px;
+				bottom: 24px;
+				width: 440px;
+				background: var(--navy-dark);
+				color: #fff;
+				border-radius: 18px;
+				padding: 24px 28px;
+				box-shadow: 0 20px 44px rgba(0, 0, 0, 0.3);
+			}
+			.er-pop h4 {
+				font-family: var(--mono);
+				font-size: 22px;
+				color: var(--yellow);
+			}
+			.er-pop p {
+				font-size: 18px;
+				color: #e2e8f0;
+				margin-top: 6px;
+				line-height: 1.45;
+			}
+			.er-pop .cols {
+				display: flex;
+				gap: 8px;
+				flex-wrap: wrap;
+				margin-top: 12px;
+			}
+			.er-pop .cols span {
+				background: rgba(255, 255, 255, 0.14);
+				padding: 5px 10px;
+				border-radius: 6px;
+				font-family: var(--mono);
+				font-size: 14px;
+			}
+
+			/* CRUD */
+			.crud-wrap {
+				display: grid;
+				grid-template-columns: 1.2fr 0.8fr;
+				gap: 36px;
+				margin-top: 40px;
+				align-items: start;
+			}
+			.crud-btns {
+				display: grid;
+				grid-template-columns: repeat(4, 1fr);
+				gap: 14px;
+				margin-bottom: 24px;
+			}
+			.crud-btn {
+				background: var(--surface);
+				border: 2px solid var(--line);
+				border-radius: 16px;
+				padding: 20px;
+				text-align: center;
+				font-size: 22px;
+				font-weight: 800;
+				cursor: pointer;
+			}
+			.crud-btn.active {
+				background: var(--navy);
+				color: #fff;
+				border-color: var(--navy);
+			}
+			.crud-list {
+				display: flex;
+				flex-direction: column;
+				gap: 16px;
+			}
+			.crud-item {
+				background: var(--surface);
+				border: 1px solid var(--line);
+				border-radius: 18px;
+				padding: 24px 28px;
+			}
+			.crud-item b {
+				font-size: 24px;
+				color: var(--navy);
+				display: block;
+			}
+			.crud-item span {
+				font-size: 20px;
+				color: var(--ink-2);
+				margin-top: 6px;
+				display: block;
+				line-height: 1.45;
+			}
+			.crud-sim {
+				background: var(--navy-dark);
+				color: #fff;
+				border-radius: 22px;
+				padding: 34px;
+				display: flex;
+				flex-direction: column;
+				gap: 18px;
+			}
+			.sim-btn {
+				background: var(--yellow);
+				color: var(--navy);
+				border: none;
+				border-radius: 12px;
+				padding: 14px 24px;
+				font-size: 19px;
+				font-weight: 800;
+				cursor: pointer;
+				align-self: flex-start;
+				display: inline-flex;
+				align-items: center;
+				gap: 10px;
+			}
+			.sim-out {
+				background: rgba(0, 0, 0, 0.35);
+				border: 1px solid rgba(255, 255, 255, 0.14);
+				border-radius: 14px;
+				padding: 20px;
+				font-family: var(--mono);
+				font-size: 16px;
+				line-height: 1.55;
+				color: #a7f3d0;
+				min-height: 170px;
+			}
+
+			/* Phones */
+			.phones-2 {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 56px;
+				margin-top: 32px;
+				align-items: center;
+			}
+			.phone-unit {
+				display: flex;
+				gap: 32px;
+				align-items: center;
+			}
+			.phone {
+				width: 320px;
+				height: 620px;
+				flex-shrink: 0;
+				background: #111827;
+				border-radius: 42px;
+				padding: 12px;
+				box-shadow: 0 24px 56px rgba(15, 23, 42, 0.24);
+				border: 3px solid #334155;
+				display: flex;
+				flex-direction: column;
+				position: relative;
+			}
+			.phone-notch {
+				width: 108px;
+				height: 20px;
+				background: #111827;
+				border-radius: 0 0 12px 12px;
+				position: absolute;
+				top: 12px;
+				left: 50%;
+				transform: translateX(-50%);
+				z-index: 5;
+			}
+			.phone-ui {
+				flex: 1;
+				background: #003e79;
+				border-radius: 30px;
+				overflow: hidden;
+				display: flex;
+				flex-direction: column;
+				cursor: zoom-in;
+			}
+			.phone-shot {
+				width: 100%;
+				height: 100%;
+				object-fit: cover;
+				object-position: top center;
+				display: block;
+			}
+			#lightbox {
+				position: fixed;
+				inset: 0;
+				z-index: 300;
+				background: rgba(10, 20, 38, 0.92);
+				backdrop-filter: blur(10px);
+				display: none;
+				place-items: center;
+				cursor: zoom-out;
+			}
+			#lightbox.open {
+				display: grid;
+			}
+			#lightbox img {
+				max-height: 90vh;
+				max-width: 90vw;
+				border-radius: 28px;
+				box-shadow: 0 32px 96px rgba(0, 0, 0, 0.6);
+				border: 4px solid #334155;
+			}
+			.ph-hdr {
+				padding: 30px 18px 14px;
+				font-weight: 800;
+				font-size: 17px;
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+			}
+			.ph-hdr span {
+				display: inline-flex;
+				align-items: center;
+				gap: 8px;
+			}
+			.ph-body {
+				flex: 1;
+				padding: 14px;
+				display: flex;
+				flex-direction: column;
+				gap: 10px;
+			}
+			.ph-card {
+				background: #fff;
+				border: 1px solid var(--line);
+				border-radius: 14px;
+				padding: 12px 14px;
+				font-size: 14px;
+			}
+			.ph-tabs {
+				height: 54px;
+				background: #fff;
+				border-top: 1px solid var(--line);
+				display: grid;
+				grid-template-columns: repeat(5, 1fr);
+				align-items: center;
+				text-align: center;
+				font-size: 10px;
+				font-weight: 700;
+				color: var(--ink-3);
+			}
+			.ph-tabs > div {
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				gap: 3px;
+			}
+			.ph-cap h3 {
+				font-size: 32px;
+				font-weight: 800;
+				color: var(--navy);
+			}
+			.ph-cap p {
+				font-size: 22px;
+				color: var(--ink-2);
+				line-height: 1.5;
+				margin-top: 10px;
+			}
+			.ph-cap .hint {
+				display: inline-flex;
+				align-items: center;
+				gap: 8px;
+				margin-top: 14px;
+				font-family: var(--mono);
+				font-size: 14px;
+				background: #e6eef7;
+				color: var(--navy);
+				padding: 6px 12px;
+				border-radius: 8px;
+				font-weight: 700;
+			}
+
+			.mini-btn {
+				border: 1.5px solid var(--line);
+				background: #fff;
+				border-radius: 8px;
+				padding: 6px 10px;
+				font-size: 12px;
+				font-weight: 700;
+				cursor: pointer;
+			}
+			.mini-btn.on {
+				background: var(--navy);
+				color: #fff;
+				border-color: var(--navy);
+			}
+			.bar-bg {
+				height: 10px;
+				background: #e5e7eb;
+				border-radius: 999px;
+				overflow: hidden;
+				margin-top: 6px;
+			}
+			.bar-fill {
+				height: 100%;
+				border-radius: 999px;
+				transition: width 0.35s ease;
+			}
+			.opt-row {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				cursor: pointer;
+			}
+			.radio-dot {
+				width: 14px;
+				height: 14px;
+				border-radius: 50%;
+				border: 2px solid #9ca3af;
+				flex-shrink: 0;
+			}
+			.opt-row.picked .radio-dot {
+				border-color: #c60c46;
+				background: #c60c46;
+				box-shadow: inset 0 0 0 3px #fff;
+			}
+		</style>
+	</head>
+	<body>
+		<!-- Custom SVG Icon Sprite (Zero Emojis) -->
+		<svg style="display: none" xmlns="http://www.w3.org/2000/svg">
+			<symbol id="ic-home" viewBox="0 0 24 24">
+				<path d="M3 10.5 12 3l9 7.5" />
+				<path d="M5 9.5V21h14V9.5" />
+				<path d="M9 21v-6h6v6" />
+			</symbol>
+			<symbol id="ic-search" viewBox="0 0 24 24">
+				<circle cx="11" cy="11" r="7" />
+				<path d="m20 20-3.5-3.5" />
+			</symbol>
+			<symbol id="ic-edit" viewBox="0 0 24 24">
+				<path d="M12 20h9" />
+				<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+			</symbol>
+			<symbol id="ic-users" viewBox="0 0 24 24">
+				<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+				<circle cx="9" cy="7" r="4" />
+				<path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+				<path d="M16 3.13a4 4 0 0 1 0 7.75" />
+			</symbol>
+			<symbol id="ic-user" viewBox="0 0 24 24">
+				<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+				<circle cx="12" cy="7" r="4" />
+			</symbol>
+			<symbol id="ic-menu" viewBox="0 0 24 24">
+				<path d="M4 6h16" />
+				<path d="M4 12h16" />
+				<path d="M4 18h16" />
+			</symbol>
+			<symbol id="ic-lock" viewBox="0 0 24 24">
+				<rect x="4" y="11" width="16" height="10" rx="2" />
+				<path d="M8 11V7a4 4 0 0 1 8 0v4" />
+			</symbol>
+			<symbol id="ic-shield" viewBox="0 0 24 24">
+				<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+				<path d="m9 12 2 2 4-4" />
+			</symbol>
+			<symbol id="ic-wifi-off" viewBox="0 0 24 24">
+				<path d="M2 2 22 22" />
+				<path d="M8.5 16.5a5 5 0 0 1 7 0" />
+				<path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39" />
+				<path d="M14.23 10.24a10.94 10.94 0 0 1 4.77 2.31" />
+				<path d="M12 20h.01" />
+			</symbol>
+			<symbol id="ic-bot" viewBox="0 0 24 24">
+				<rect x="3" y="8" width="18" height="12" rx="3" />
+				<path d="M12 8V4" />
+				<circle cx="12" cy="3" r="1" />
+				<circle cx="9" cy="14" r="1" />
+				<circle cx="15" cy="14" r="1" />
+			</symbol>
+			<symbol id="ic-scale" viewBox="0 0 24 24">
+				<path d="M12 3v18" />
+				<path d="M5 7h14" />
+				<path d="m3 14 2-7 2 7a2 2 0 0 1-4 0Z" />
+				<path d="m17 14 2-7 2 7a2 2 0 0 1-4 0Z" />
+			</symbol>
+			<symbol id="ic-award" viewBox="0 0 24 24">
+				<circle cx="12" cy="8" r="6" />
+				<path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
+			</symbol>
+			<symbol id="ic-heart" viewBox="0 0 24 24">
+				<path
+					d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"
+				/>
+			</symbol>
+			<symbol id="ic-building" viewBox="0 0 24 24">
+				<rect x="4" y="3" width="16" height="18" rx="2" />
+				<path d="M9 7h1" />
+				<path d="M14 7h1" />
+				<path d="M9 11h1" />
+				<path d="M14 11h1" />
+				<path d="M9 15h1" />
+				<path d="M14 15h1" />
+				<path d="M10 21v-3h4v3" />
+			</symbol>
+			<symbol id="ic-check" viewBox="0 0 24 24">
+				<path d="m20 6-11 11-5-5" />
+			</symbol>
+			<symbol id="ic-play" viewBox="0 0 24 24">
+				<polygon
+					points="6 3 20 12 6 21 6 3"
+					fill="currentColor"
+					stroke="none"
+				/>
+			</symbol>
+			<symbol id="ic-left" viewBox="0 0 24 24">
+				<path d="m15 18-6-6 6-6" />
+			</symbol>
+			<symbol id="ic-right" viewBox="0 0 24 24">
+				<path d="m9 18 6-6-6-6" />
+			</symbol>
+			<symbol id="ic-grid" viewBox="0 0 24 24">
+				<rect x="3" y="3" width="7" height="7" rx="1" />
+				<rect x="14" y="3" width="7" height="7" rx="1" />
+				<rect x="3" y="14" width="7" height="7" rx="1" />
+				<rect x="14" y="14" width="7" height="7" rx="1" />
+			</symbol>
+			<symbol id="ic-max" viewBox="0 0 24 24">
+				<path d="M8 3H5a2 2 0 0 0-2 2v3" />
+				<path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+				<path d="M3 16v3a2 2 0 0 0 2 2h3" />
+				<path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+			</symbol>
+		</svg>
+
+		<div id="viewport">
+			<div id="stage">
+				<!-- 1. COVER -->
+				<section class="slide dark-slide is-on" data-title="Overview">
+					<div class="tag in" style="--d: 40">
+						<b>JCV_APP</b> &middot; PROJECT PRESENTATION
+					</div>
+					<h1 class="h1 in" style="--d: 110">
+						Jalisco Cómo Vamos<br /><span style="color: var(--yellow)"
+							>Mobile App</span
+						>
+					</h1>
+					<p class="lead in" style="--d: 180">
+						A mobile app for young people to check local data, answer surveys,
+						join discussions, and ask an AI assistant.
+					</p>
+					<div class="stat-row in" style="--d: 250">
+						<div class="stat">
+							<div class="v">177</div>
+							<div class="l">Local Indicators</div>
+						</div>
+						<div class="stat">
+							<div class="v">22+</div>
+							<div class="l">App Screens</div>
+						</div>
+						<div class="stat">
+							<div class="v">14</div>
+							<div class="l">Database Tables</div>
+						</div>
+						<div class="stat">
+							<div class="v">SDK 58</div>
+							<div class="l">Expo + React Native</div>
+						</div>
+					</div>
+					<button class="btn-primary in" style="--d: 320" onclick="go(1)">
+						Start Presentation <svg class="ic"><use href="#ic-right" /></svg>
+					</button>
+				</section>
+
+				<!-- 2. INTRODUCTION -->
+				<section class="slide" data-title="Introduction">
+					<div class="tag in" style="--d: 40">
+						<b>INTRODUCTION</b> &middot; THE CHALLENGE
+					</div>
+					<h2 class="h2 in" style="--d: 90">
+						Making Civic Data Accessible &amp; Safe
+					</h2>
+					<p class="lead in" style="--d: 130">
+						Jalisco Cómo Vamos gathers youth well-being data across Guadalajara,
+						but static reports are hard for young people to explore and use.
+					</p>
+					<div class="cards-3 in" style="--d: 190">
+						<div class="card-big">
+							<div class="ico-badge">
+								<svg class="ic ic-lg"><use href="#ic-building" /></svg>
+							</div>
+							<h3>The Challenge</h3>
+							<p>
+								Turn 177 survey indicators from 1,207 young people into a clear,
+								interactive mobile experience.
+							</p>
+						</div>
+						<div class="card-big">
+							<div class="ico-badge">
+								<svg class="ic ic-lg"><use href="#ic-search" /></svg>
+							</div>
+							<h3>Our Solution</h3>
+							<p>
+								A mobile app to explore data offline, compare live Tec student
+								surveys, debate, and ask an AI helper.
+							</p>
+						</div>
+						<div class="card-big">
+							<div class="ico-badge">
+								<svg class="ic ic-lg"><use href="#ic-shield" /></svg>
+							</div>
+							<h3>Security Focus</h3>
+							<p>
+								Built with OWASP MASVS security: encrypted drafts, biometric
+								lock, and strict database rules.
+							</p>
+						</div>
+					</div>
+				</section>
+
+				<!-- 3. AGENDA -->
+				<section class="slide" data-title="Agenda">
+					<div class="tag in" style="--d: 40">
+						<b>AGENDA</b> &middot; MAIN TOPICS
+					</div>
+					<h2 class="h2 in" style="--d: 90">What We Will Cover</h2>
+					<div class="agenda-grid in" style="--d: 160">
+						<button class="agenda-btn active" data-go="3" onclick="go(3)">
+							<span class="flow-num">01</span>
+							<h3>Final application map</h3>
+						</button>
+						<button class="agenda-btn" data-go="5" onclick="go(5)">
+							<span class="flow-num">02</span>
+							<h3>Design rationale</h3>
+						</button>
+						<button class="agenda-btn" data-go="7" onclick="go(7)">
+							<span class="flow-num">03</span>
+							<h3>Development platform used (React Native, Flutter)</h3>
+						</button>
+						<button class="agenda-btn" data-go="8" onclick="go(8)">
+							<span class="flow-num">04</span>
+							<h3>Database used by the application</h3>
+						</button>
+						<button class="agenda-btn" data-go="9" onclick="go(9)">
+							<span class="flow-num">05</span>
+							<h3>Database model (ER diagram)</h3>
+						</button>
+						<button class="agenda-btn" data-go="10" onclick="go(10)">
+							<span class="flow-num">06</span>
+							<h3>Summary of CRUD operations</h3>
+						</button>
+						<button
+							class="agenda-btn"
+							data-go="11"
+							style="grid-column: span 2"
+							onclick="go(11)"
+						>
+							<span class="flow-num">07</span>
+							<h3>Key screenshots of the application</h3>
+						</button>
+					</div>
+				</section>
+
+				<!-- 3. FINAL APPLICATION MAP: 4 LEVELS -->
+				<section class="slide" data-title="Final Application Map">
+					<div class="tag in" style="--d: 40">
+						<b>01</b> &middot; FINAL APPLICATION MAP
+					</div>
+					<h2 class="h2 in" style="--d: 90">How the App Is Organized</h2>
+					<p class="lead in" style="--d: 130">
+						The app uses 4 simple navigation levels so users never get lost.
+					</p>
+					<div class="flow-4 in" style="--d: 190">
+						<div class="flow-card">
+							<span class="flow-num">LEVEL 1</span>
+							<h3>Welcome Screen</h3>
+							<p>Users sign in, create an account, or enter as a guest.</p>
+						</div>
+						<div class="flow-card">
+							<span class="flow-num">LEVEL 2</span>
+							<h3>Side Menu (Drawer)</h3>
+							<p>Holds Donations, About, Help, Privacy, and Admin tools.</p>
+						</div>
+						<div class="flow-card">
+							<span class="flow-num">LEVEL 3</span>
+							<h3>5 Bottom Tabs</h3>
+							<p>Inicio, Explorar, Participar, Comunidad, and Perfil.</p>
+						</div>
+						<div class="flow-card">
+							<span class="flow-num">LEVEL 4</span>
+							<h3>Tab History</h3>
+							<p>Each tab remembers its own open screens when you switch.</p>
+						</div>
+					</div>
+				</section>
+
+				<!-- 4. FINAL APPLICATION MAP: INTERACTIVE TABS -->
+				<section class="slide" data-title="App Map: 5 Tabs">
+					<div class="tag in" style="--d: 40">
+						<b>01</b> &middot; FINAL APPLICATION MAP
+					</div>
+					<h2 class="h2 in" style="--d: 90">Explore the 5 Main Tabs</h2>
+					<p class="lead in" style="--d: 130">
+						Each tab groups related screens so users can navigate quickly.
+					</p>
+
+					<div class="tab-grid-5 in" style="--d: 180">
+						<button class="tab-btn active" onclick="pickTab(0)">
+							<div
+								class="tab-icon-wrap"
+								style="background: #003e79; color: #fff"
+							>
+								<svg class="ic"><use href="#ic-home" /></svg>
+							</div>
+							<h3>Inicio</h3>
+							<p>Home &amp; Highlights</p>
+						</button>
+						<button class="tab-btn" onclick="pickTab(1)">
+							<div
+								class="tab-icon-wrap"
+								style="background: #f8981d; color: #003e79"
+							>
+								<svg class="ic"><use href="#ic-search" /></svg>
+							</div>
+							<h3>Explorar</h3>
+							<p>177 Indicators</p>
+						</button>
+						<button class="tab-btn" onclick="pickTab(2)">
+							<div
+								class="tab-icon-wrap"
+								style="background: #c60c46; color: #fff"
+							>
+								<svg class="ic"><use href="#ic-edit" /></svg>
+							</div>
+							<h3>Participar</h3>
+							<p>Live Surveys</p>
+						</button>
+						<button class="tab-btn" onclick="pickTab(3)">
+							<div
+								class="tab-icon-wrap"
+								style="background: #d5e04d; color: #003e79"
+							>
+								<svg class="ic"><use href="#ic-users" /></svg>
+							</div>
+							<h3>Comunidad</h3>
+							<p>News &amp; Forum</p>
+						</button>
+						<button class="tab-btn" onclick="pickTab(4)">
+							<div
+								class="tab-icon-wrap"
+								style="background: #ffc425; color: #003e79"
+							>
+								<svg class="ic"><use href="#ic-user" /></svg>
+							</div>
+							<h3>Perfil</h3>
+							<p>Account &amp; Tec ID</p>
+						</button>
+					</div>
+
+					<div class="route-bar in" style="--d: 240">
+						<div>
+							<div class="tag" style="color: var(--yellow)" id="tabSub">
+								TAB 1 · NAVY (#003E79)
+							</div>
+							<div
+								style="font-size: 28px; font-weight: 800; margin-top: 6px"
+								id="tabTitle"
+							>
+								Inicio Screens
+							</div>
+						</div>
+						<div class="route-pills" id="tabPills"></div>
+					</div>
+				</section>
+
+				<!-- 5. DESIGN RATIONALE: COLORS -->
+				<section class="slide" data-title="Design Rationale: Colors">
+					<div class="tag in" style="--d: 40">
+						<b>02</b> &middot; DESIGN RATIONALE
+					</div>
+					<h2 class="h2 in" style="--d: 90">Clear Colors for Every Section</h2>
+					<p class="lead in" style="--d: 130">
+						Each tab has its own brand color so users always know where they
+						are.
+					</p>
+
+					<div class="swatch-grid in" style="--d: 180">
+						<button
+							class="swatch-btn active"
+							style="background: #003e79; color: #fff"
+							onclick="pickColor(0)"
+						>
+							<b>Inicio</b><span>#003E79</span>
+						</button>
+						<button
+							class="swatch-btn"
+							style="background: #f8981d; color: #003e79"
+							onclick="pickColor(1)"
+						>
+							<b>Explorar</b><span>#F8981D</span>
+						</button>
+						<button
+							class="swatch-btn"
+							style="background: #c60c46; color: #fff"
+							onclick="pickColor(2)"
+						>
+							<b>Participar</b><span>#C60C46</span>
+						</button>
+						<button
+							class="swatch-btn"
+							style="background: #d5e04d; color: #003e79"
+							onclick="pickColor(3)"
+						>
+							<b>Comunidad</b><span>#D5E04D</span>
+						</button>
+						<button
+							class="swatch-btn"
+							style="background: #ffc425; color: #003e79"
+							onclick="pickColor(4)"
+						>
+							<b>Perfil</b><span>#FFC425</span>
+						</button>
+					</div>
+
+					<div
+						class="preview-bar in"
+						id="colorPreview"
+						style="--d: 240; background: #003e79; color: #fff"
+					>
+						<span style="display: inline-flex; align-items: center; gap: 14px"
+							><svg class="ic"><use href="#ic-menu" /></svg
+							><span id="colorLabel">Inicio — Main Dashboard</span></span
+						>
+						<span
+							style="
+								display: inline-flex;
+								align-items: center;
+								gap: 8px;
+								font-size: 19px;
+								opacity: 0.92;
+							"
+							><svg class="ic"><use href="#ic-bot" /></svg> AI Assistant</span
+						>
+					</div>
+				</section>
+
+				<!-- 6. DESIGN RATIONALE: OFFLINE & SECURITY -->
+				<section class="slide" data-title="Design Rationale: Security">
+					<div class="tag in" style="--d: 40">
+						<b>02</b> &middot; DESIGN RATIONALE
+					</div>
+					<h2 class="h2 in" style="--d: 90">
+						Built for Offline Use &amp; Safety
+					</h2>
+					<p class="lead in" style="--d: 130">
+						The app works without internet and protects user data with strong
+						security rules.
+					</p>
+					<div class="cards-3 in" style="--d: 190">
+						<div class="card-big">
+							<div class="ico-badge">
+								<svg class="ic ic-lg"><use href="#ic-wifi-off" /></svg>
+							</div>
+							<h3>Works Offline</h3>
+							<p>
+								All 177 local indicators are saved inside the app, so you can
+								read them anytime.
+							</p>
+						</div>
+						<div class="card-big">
+							<div class="ico-badge">
+								<svg class="ic ic-lg"><use href="#ic-lock" /></svg>
+							</div>
+							<h3>Safe Data Storage</h3>
+							<p>
+								Login tokens stay in the phone's secure vault, and survey drafts
+								are encrypted.
+							</p>
+						</div>
+						<div class="card-big">
+							<div class="ico-badge">
+								<svg class="ic ic-lg"><use href="#ic-shield" /></svg>
+							</div>
+							<h3>Auto-Lock Timer</h3>
+							<p>
+								After 5 minutes of no activity, the app asks for FaceID,
+								fingerprint, or PIN.
+							</p>
+						</div>
+					</div>
+				</section>
+
+				<!-- 7. DEVELOPMENT PLATFORM -->
+				<section class="slide" data-title="Development Platform">
+					<div class="tag in" style="--d: 40">
+						<b>03</b> &middot; DEVELOPMENT PLATFORM USED
+					</div>
+					<h2 class="h2 in" style="--d: 90">React Native (Expo) vs. Flutter</h2>
+
+					<div class="vs-2 in" style="--d: 160">
+						<div class="vs-box win">
+							<h3
+								style="
+									font-size: 34px;
+									font-weight: 800;
+									color: var(--navy);
+									display: flex;
+									align-items: center;
+									gap: 12px;
+								"
+							>
+								React Native 0.88 + Expo 58
+								<svg class="ic" style="color: #166534">
+									<use href="#ic-check" />
+								</svg>
+							</h3>
+							<div class="vs-row">
+								<b>Same Language Everywhere</b>Uses TypeScript for both the
+								mobile app and the server functions.
+							</div>
+							<div class="vs-row">
+								<b>Official Security Tools</b>Built-in tools for FaceID, secure
+								storage, and data encryption.
+							</div>
+							<div class="vs-row">
+								<b>Easy Cloud Builds</b>EAS builds iOS and Android apps in the
+								cloud from one config file.
+							</div>
+						</div>
+						<div class="vs-box">
+							<h3
+								style="font-size: 34px; font-weight: 800; color: var(--ink-2)"
+							>
+								Flutter (Not Chosen)
+							</h3>
+							<div class="vs-row">
+								<b>Different Language</b>Uses Dart, so code cannot be shared
+								with our TypeScript backend.
+							</div>
+							<div class="vs-row">
+								<b>Third-Party Plugins</b>Needs extra community packages for
+								secure storage and biometrics.
+							</div>
+							<div class="vs-row">
+								<b>Manual Setup</b>Requires editing Android and iOS native files
+								by hand.
+							</div>
+						</div>
+					</div>
+				</section>
+
+				<!-- 8. DATABASE USED -->
+				<section class="slide" data-title="Database Used">
+					<div class="tag in" style="--d: 40">
+						<b>04</b> &middot; DATABASE USED BY THE APPLICATION
+					</div>
+					<h2 class="h2 in" style="--d: 90">
+						3-Part Database &amp; Storage System
+					</h2>
+					<p class="lead in" style="--d: 130">
+						Data moves safely between the phone, server functions, and cloud
+						database.
+					</p>
+
+					<div class="db-flow in" style="--d: 180">
+						<div class="db-node active" onclick="pickDb(0)">
+							<div class="tag">PHONE</div>
+							<h3>SecureStore + Cache</h3>
+							<p>Login tokens &amp; encrypted drafts</p>
+						</div>
+						<div class="db-arrow">&harr;</div>
+						<div class="db-node" onclick="pickDb(1)">
+							<div class="tag">SERVER</div>
+							<h3>Edge Functions</h3>
+							<p>AI Assistant &amp; Stripe payments</p>
+						</div>
+						<div class="db-arrow">&harr;</div>
+						<div class="db-node" onclick="pickDb(2)">
+							<div class="tag">CLOUD DB</div>
+							<h3>Supabase PostgreSQL</h3>
+							<p>14 tables + Row Level Security</p>
+						</div>
+					</div>
+
+					<pre class="db-snippet in" id="dbSnippet" style="--d: 240"></pre>
+				</section>
+
+				<!-- 9. DATABASE MODEL (ER DIAGRAM) -->
+				<section class="slide" data-title="Database Model (ER)">
+					<div class="er-top in" style="--d: 40">
+						<div>
+							<div class="tag"><b>05</b> &middot; DATABASE MODEL</div>
+							<h2 class="h2" style="margin-top: 8px">
+								Database Structure (14 Tables)
+							</h2>
+						</div>
+						<div class="pills">
+							<button class="pill active" onclick="filterEr('all', 0)">
+								All
+							</button>
+							<button class="pill" onclick="filterEr('analytics', 1)">
+								Data
+							</button>
+							<button class="pill" onclick="filterEr('surveys', 2)">
+								Surveys
+							</button>
+							<button class="pill" onclick="filterEr('community', 3)">
+								Community
+							</button>
+							<button class="pill" onclick="filterEr('auth', 4)">
+								Users &amp; Pay
+							</button>
+						</div>
+					</div>
+
+					<div class="er-canvas in" style="--d: 120">
+						<svg viewBox="0 0 1400 620" xmlns="http://www.w3.org/2000/svg">
+							<defs>
+								<marker
+									id="arr"
+									viewBox="0 0 10 10"
+									refX="9"
+									refY="5"
+									markerWidth="6"
+									markerHeight="6"
+									orient="auto-start-reverse"
+								>
+									<path d="M 0 1 L 10 5 L 0 9 z" fill="#64748B" />
+								</marker>
+							</defs>
+							<path
+								class="er-edge"
+								data-r="dimensions indicators"
+								d="M 220 90 L 300 90"
+								marker-end="url(#arr)"
+							/>
+							<path
+								class="er-edge"
+								data-r="indicators indicator_options"
+								d="M 500 90 L 580 90"
+								marker-end="url(#arr)"
+							/>
+							<path
+								class="er-edge"
+								data-r="indicator_options indicator_summaries"
+								d="M 790 90 L 870 90"
+								marker-end="url(#arr)"
+							/>
+							<path
+								class="er-edge"
+								data-r="indicators indicator_summaries"
+								d="M 400 124 L 400 156 L 985 156 L 985 124"
+								marker-end="url(#arr)"
+							/>
+							<path
+								class="er-edge"
+								data-r="surveys survey_questions"
+								d="M 220 260 L 300 260"
+								marker-end="url(#arr)"
+							/>
+							<path
+								class="er-edge"
+								data-r="indicators survey_questions"
+								d="M 400 124 L 400 226"
+								marker-end="url(#arr)"
+							/>
+							<path
+								class="er-edge"
+								data-r="surveys survey_submissions"
+								d="M 130 294 L 130 390 L 300 390"
+								marker-end="url(#arr)"
+							/>
+							<path
+								class="er-edge"
+								data-r="profiles survey_submissions"
+								d="M 600 294 L 500 385"
+								marker-end="url(#arr)"
+							/>
+							<path
+								class="er-edge"
+								data-r="profiles favorites"
+								d="M 790 260 L 870 260"
+								marker-end="url(#arr)"
+							/>
+							<path
+								class="er-edge"
+								data-r="profiles donations"
+								d="M 790 280 L 870 385"
+								marker-end="url(#arr)"
+							/>
+							<path
+								class="er-edge"
+								data-r="profiles forum_topics"
+								d="M 660 294 L 660 510 L 500 510"
+								marker-end="url(#arr)"
+							/>
+							<path
+								class="er-edge"
+								data-r="forum_topics forum_replies"
+								d="M 500 530 L 580 530"
+								marker-end="url(#arr)"
+							/>
+							<path
+								class="er-edge"
+								data-r="profiles forum_replies"
+								d="M 685 294 L 685 496"
+								marker-end="url(#arr)"
+							/>
+
+							<g
+								class="er-node"
+								data-t="dimensions"
+								data-d="analytics"
+								onclick="pickEr('dimensions')"
+							>
+								<rect
+									x="40"
+									y="56"
+									width="180"
+									height="68"
+									rx="12"
+									fill="#003E79"
+								/>
+								<text
+									x="130"
+									y="96"
+									text-anchor="middle"
+									fill="#fff"
+									font-size="18"
+									font-weight="700"
+									font-family="JetBrains Mono"
+								>
+									dimensions
+								</text>
+							</g>
+							<g
+								class="er-node selected"
+								data-t="indicators"
+								data-d="analytics"
+								onclick="pickEr('indicators')"
+							>
+								<rect
+									x="300"
+									y="56"
+									width="200"
+									height="68"
+									rx="12"
+									fill="#003E79"
+								/>
+								<text
+									x="400"
+									y="96"
+									text-anchor="middle"
+									fill="#fff"
+									font-size="18"
+									font-weight="700"
+									font-family="JetBrains Mono"
+								>
+									indicators
+								</text>
+							</g>
+							<g
+								class="er-node"
+								data-t="indicator_options"
+								data-d="analytics"
+								onclick="pickEr('indicator_options')"
+							>
+								<rect
+									x="580"
+									y="56"
+									width="210"
+									height="68"
+									rx="12"
+									fill="#003E79"
+								/>
+								<text
+									x="685"
+									y="96"
+									text-anchor="middle"
+									fill="#fff"
+									font-size="17"
+									font-weight="700"
+									font-family="JetBrains Mono"
+								>
+									indicator_options
+								</text>
+							</g>
+							<g
+								class="er-node"
+								data-t="indicator_summaries"
+								data-d="analytics"
+								onclick="pickEr('indicator_summaries')"
+							>
+								<rect
+									x="870"
+									y="56"
+									width="230"
+									height="68"
+									rx="12"
+									fill="#003E79"
+								/>
+								<text
+									x="985"
+									y="96"
+									text-anchor="middle"
+									fill="#fff"
+									font-size="17"
+									font-weight="700"
+									font-family="JetBrains Mono"
+								>
+									indicator_summaries
+								</text>
+							</g>
+
+							<g
+								class="er-node"
+								data-t="surveys"
+								data-d="surveys"
+								onclick="pickEr('surveys')"
+							>
+								<rect
+									x="40"
+									y="226"
+									width="180"
+									height="68"
+									rx="12"
+									fill="#C60C46"
+								/>
+								<text
+									x="130"
+									y="266"
+									text-anchor="middle"
+									fill="#fff"
+									font-size="18"
+									font-weight="700"
+									font-family="JetBrains Mono"
+								>
+									surveys
+								</text>
+							</g>
+							<g
+								class="er-node"
+								data-t="survey_questions"
+								data-d="surveys"
+								onclick="pickEr('survey_questions')"
+							>
+								<rect
+									x="300"
+									y="226"
+									width="200"
+									height="68"
+									rx="12"
+									fill="#C60C46"
+								/>
+								<text
+									x="400"
+									y="266"
+									text-anchor="middle"
+									fill="#fff"
+									font-size="17"
+									font-weight="700"
+									font-family="JetBrains Mono"
+								>
+									survey_questions
+								</text>
+							</g>
+							<g
+								class="er-node"
+								data-t="survey_submissions"
+								data-d="surveys"
+								onclick="pickEr('survey_submissions')"
+							>
+								<rect
+									x="300"
+									y="356"
+									width="200"
+									height="68"
+									rx="12"
+									fill="#C60C46"
+								/>
+								<text
+									x="400"
+									y="396"
+									text-anchor="middle"
+									fill="#fff"
+									font-size="16"
+									font-weight="700"
+									font-family="JetBrains Mono"
+								>
+									survey_submissions
+								</text>
+							</g>
+
+							<g
+								class="er-node"
+								data-t="profiles"
+								data-d="auth"
+								onclick="pickEr('profiles')"
+							>
+								<rect
+									x="580"
+									y="226"
+									width="210"
+									height="68"
+									rx="12"
+									fill="#FFC425"
+								/>
+								<text
+									x="685"
+									y="266"
+									text-anchor="middle"
+									fill="#003E79"
+									font-size="18"
+									font-weight="800"
+									font-family="JetBrains Mono"
+								>
+									profiles
+								</text>
+							</g>
+							<g
+								class="er-node"
+								data-t="favorites"
+								data-d="auth"
+								onclick="pickEr('favorites')"
+							>
+								<rect
+									x="870"
+									y="226"
+									width="230"
+									height="68"
+									rx="12"
+									fill="#FFC425"
+								/>
+								<text
+									x="985"
+									y="266"
+									text-anchor="middle"
+									fill="#003E79"
+									font-size="18"
+									font-weight="800"
+									font-family="JetBrains Mono"
+								>
+									favorites
+								</text>
+							</g>
+							<g
+								class="er-node"
+								data-t="donations"
+								data-d="auth"
+								onclick="pickEr('donations')"
+							>
+								<rect
+									x="870"
+									y="356"
+									width="230"
+									height="68"
+									rx="12"
+									fill="#F8981D"
+								/>
+								<text
+									x="985"
+									y="396"
+									text-anchor="middle"
+									fill="#003E79"
+									font-size="18"
+									font-weight="800"
+									font-family="JetBrains Mono"
+								>
+									donations
+								</text>
+							</g>
+							<g
+								class="er-node"
+								data-t="assistant_logs"
+								data-d="auth"
+								onclick="pickEr('assistant_logs')"
+							>
+								<rect
+									x="1150"
+									y="56"
+									width="210"
+									height="68"
+									rx="12"
+									fill="#475569"
+								/>
+								<text
+									x="1255"
+									y="96"
+									text-anchor="middle"
+									fill="#fff"
+									font-size="17"
+									font-weight="700"
+									font-family="JetBrains Mono"
+								>
+									assistant_logs
+								</text>
+							</g>
+
+							<g
+								class="er-node"
+								data-t="news"
+								data-d="community"
+								onclick="pickEr('news')"
+							>
+								<rect
+									x="40"
+									y="496"
+									width="180"
+									height="68"
+									rx="12"
+									fill="#D5E04D"
+								/>
+								<text
+									x="130"
+									y="536"
+									text-anchor="middle"
+									fill="#003E79"
+									font-size="18"
+									font-weight="800"
+									font-family="JetBrains Mono"
+								>
+									news
+								</text>
+							</g>
+							<g
+								class="er-node"
+								data-t="forum_topics"
+								data-d="community"
+								onclick="pickEr('forum_topics')"
+							>
+								<rect
+									x="300"
+									y="496"
+									width="200"
+									height="68"
+									rx="12"
+									fill="#D5E04D"
+								/>
+								<text
+									x="400"
+									y="536"
+									text-anchor="middle"
+									fill="#003E79"
+									font-size="18"
+									font-weight="800"
+									font-family="JetBrains Mono"
+								>
+									forum_topics
+								</text>
+							</g>
+							<g
+								class="er-node"
+								data-t="forum_replies"
+								data-d="community"
+								onclick="pickEr('forum_replies')"
+							>
+								<rect
+									x="580"
+									y="496"
+									width="210"
+									height="68"
+									rx="12"
+									fill="#D5E04D"
+								/>
+								<text
+									x="685"
+									y="536"
+									text-anchor="middle"
+									fill="#003E79"
+									font-size="18"
+									font-weight="800"
+									font-family="JetBrains Mono"
+								>
+									forum_replies
+								</text>
+							</g>
+						</svg>
+
+						<div class="er-pop" id="erPop"></div>
+					</div>
+				</section>
+
+				<!-- 10. SUMMARY OF CRUD OPERATIONS -->
+				<section class="slide" data-title="Summary of CRUD">
+					<div class="tag in" style="--d: 40">
+						<b>06</b> &middot; SUMMARY OF CRUD OPERATIONS
+					</div>
+					<h2 class="h2 in" style="--d: 90">
+						How Data Is Created, Read, Updated &amp; Deleted
+					</h2>
+
+					<div class="crud-wrap in" style="--d: 160">
+						<div>
+							<div class="crud-btns">
+								<button class="crud-btn active" onclick="pickCrud(0)">
+									Create
+								</button>
+								<button class="crud-btn" onclick="pickCrud(1)">Read</button>
+								<button class="crud-btn" onclick="pickCrud(2)">Update</button>
+								<button class="crud-btn" onclick="pickCrud(3)">Delete</button>
+							</div>
+							<div class="crud-list" id="crudList"></div>
+						</div>
+
+						<div class="crud-sim">
+							<div class="tag" style="color: var(--yellow)">TEST IT LIVE</div>
+							<h3 style="font-size: 28px; font-weight: 800" id="simTitle">
+								Try Create Operation
+							</h3>
+							<button class="sim-btn" onclick="runSim()">
+								<svg class="ic ic-sm"><use href="#ic-play" /></svg> Run Example
+							</button>
+							<pre class="sim-out" id="simOut">
+// Run the example to see how the server responds</pre
+							>
+						</div>
+					</div>
+				</section>
+
+				<!-- 11. KEY SCREENSHOTS 1 -->
+				<section class="slide" data-title="Screenshots: Welcome &amp; Home">
+					<div class="tag in" style="--d: 40">
+						<b>07</b> &middot; KEY SCREENSHOTS (1 / 3)
+					</div>
+					<h2 class="h2 in" style="--d: 90">Login &amp; Home Screen</h2>
+
+					<div class="phones-2 in" style="--d: 160">
+						<div class="phone-unit">
+							<div class="phone">
+								<div class="phone-notch"></div>
+								<div
+									class="phone-ui"
+									onclick="openZoom('screenshots/01-welcome.png')"
+								>
+									<img
+										class="phone-shot"
+										src="screenshots/01-welcome.png"
+										alt="Welcome Screen"
+									/>
+								</div>
+							</div>
+							<div class="ph-cap">
+								<h3>Welcome Screen</h3>
+								<p>
+									Users can sign in, register, reset their password with a code,
+									or explore without an account.
+								</p>
+								<span class="hint"
+									><svg class="ic ic-sm"><use href="#ic-lock" /></svg> Safe
+									Login</span
+								>
+							</div>
+						</div>
+
+						<div class="phone-unit">
+							<div class="phone">
+								<div class="phone-notch"></div>
+								<div
+									class="phone-ui"
+									onclick="openZoom('screenshots/02-home.png')"
+								>
+									<img
+										class="phone-shot"
+										src="screenshots/02-home.png"
+										alt="Home Screen"
+									/>
+								</div>
+							</div>
+							<div class="ph-cap">
+								<h3>Home (Inicio)</h3>
+								<p>
+									Shows local well-being data from 1,207 youth in the AMG, quick
+									AI questions, and top indicators.
+								</p>
+								<span class="hint">177 Indicators</span>
+							</div>
+						</div>
+					</div>
+				</section>
+
+				<!-- 12. KEY SCREENSHOTS 2 -->
+				<section class="slide" data-title="Screenshots: Compare &amp; Surveys">
+					<div class="tag in" style="--d: 40">
+						<b>07</b> &middot; KEY SCREENSHOTS (2 / 3)
+					</div>
+					<h2 class="h2 in" style="--d: 90">
+						Compare Data &amp; Answer Surveys
+					</h2>
+
+					<div class="phones-2 in" style="--d: 160">
+						<div class="phone-unit">
+							<div class="phone">
+								<div class="phone-notch"></div>
+								<div
+									class="phone-ui"
+									onclick="openZoom('screenshots/03-compare.png')"
+								>
+									<img
+										class="phone-shot"
+										src="screenshots/03-compare.png"
+										alt="Compare A/B Screen"
+									/>
+								</div>
+							</div>
+							<div class="ph-cap">
+								<h3>Compare A/B</h3>
+								<p>
+									Compares results by gender, age, or area, and contrasts city
+									data with live Tec responses.
+								</p>
+								<span class="hint"
+									><svg class="ic ic-sm"><use href="#ic-scale" /></svg> Live
+									Charts</span
+								>
+							</div>
+						</div>
+
+						<div class="phone-unit">
+							<div class="phone">
+								<div class="phone-notch"></div>
+								<div
+									class="phone-ui"
+									onclick="openZoom('screenshots/04-survey.png')"
+								>
+									<img
+										class="phone-shot"
+										src="screenshots/04-survey.png"
+										alt="Participate Surveys Screen"
+									/>
+								</div>
+							</div>
+							<div class="ph-cap">
+								<h3>Participate &amp; Surveys</h3>
+								<p>
+									Offers a quick 5-question survey and the full 29-question
+									survey with encrypted local drafts.
+								</p>
+								<span class="hint"
+									><svg class="ic ic-sm"><use href="#ic-edit" /></svg> Encrypted
+									Drafts</span
+								>
+							</div>
+						</div>
+					</div>
+				</section>
+
+				<!-- 13. KEY SCREENSHOTS 3 -->
+				<section class="slide" data-title="Screenshots: AI &amp; Profile">
+					<div class="tag in" style="--d: 40">
+						<b>07</b> &middot; KEY SCREENSHOTS (3 / 3)
+					</div>
+					<h2 class="h2 in" style="--d: 90">AI Assistant &amp; User Profile</h2>
+
+					<div class="phones-2 in" style="--d: 160">
+						<div class="phone-unit">
+							<div class="phone">
+								<div class="phone-notch"></div>
+								<div
+									class="phone-ui"
+									onclick="openZoom('screenshots/05-assistant.png')"
+								>
+									<img
+										class="phone-shot"
+										src="screenshots/05-assistant.png"
+										alt="AI Assistant Screen"
+									/>
+								</div>
+							</div>
+							<div class="ph-cap">
+								<h3>AI Assistant</h3>
+								<p>
+									Protected behind user login. Gemini answers citizen questions
+									using real survey numbers.
+								</p>
+								<span class="hint"
+									><svg class="ic ic-sm"><use href="#ic-bot" /></svg> Gemini
+									/ask</span
+								>
+							</div>
+						</div>
+
+						<div class="phone-unit">
+							<div class="phone">
+								<div class="phone-notch"></div>
+								<div
+									class="phone-ui"
+									onclick="openZoom('screenshots/06-profile.png')"
+								>
+									<img
+										class="phone-shot"
+										src="screenshots/06-profile.png"
+										alt="Profile Screen"
+									/>
+								</div>
+							</div>
+							<div class="ph-cap">
+								<h3>User Profile</h3>
+								<p>
+									Manages saved favorites, @tec.mx student verification, and
+									account access in one place.
+								</p>
+								<span class="hint"
+									><svg class="ic ic-sm"><use href="#ic-award" /></svg> Tec
+									Verification</span
+								>
+							</div>
+						</div>
+					</div>
+				</section>
+
+				<!-- 14. CLOSING -->
+				<section class="slide dark-slide" data-title="Summary">
+					<div class="tag in" style="--d: 40">
+						<b>SUMMARY</b> &middot; JALISCO CÓMO VAMOS
+					</div>
+					<h1 class="h1 in" style="--d: 110">
+						Clear Civic Data.<br /><span style="color: var(--yellow)"
+							>Safe by Design.</span
+						>
+					</h1>
+					<div class="stat-row in" style="--d: 200">
+						<div class="stat">
+							<div class="v">177</div>
+							<div class="l">Indicators Offline + Cloud</div>
+						</div>
+						<div class="stat">
+							<div class="v">MASVS</div>
+							<div class="l">Encrypted &amp; Biometric Lock</div>
+						</div>
+						<div class="stat">
+							<div class="v">EAS</div>
+							<div class="l">Ready for iOS &amp; Android</div>
+						</div>
+					</div>
+					<button class="btn-primary in" style="--d: 280" onclick="go(0)">
+						<svg class="ic"><use href="#ic-left" /></svg> Back to Start
+					</button>
+				</section>
+			</div>
+		</div>
+
+		<div id="hud">
+			<button
+				class="hud-btn"
+				id="prevBtn"
+				onclick="step(-1)"
+				title="Previous (Left)"
+			>
+				<svg class="ic ic-sm"><use href="#ic-left" /></svg>
+			</button>
+			<div class="hud-dots" id="hudDots"></div>
+			<span class="hud-count" id="hudCount">01 / 15</span>
+			<button
+				class="hud-btn"
+				id="nextBtn"
+				onclick="step(1)"
+				title="Next (Right)"
+			>
+				<svg class="ic ic-sm"><use href="#ic-right" /></svg>
+			</button>
+			<button class="hud-btn" onclick="toggleOverview()" title="Grid">
+				<svg class="ic ic-sm"><use href="#ic-grid" /></svg>
+			</button>
+			<button class="hud-btn" onclick="toggleFS()" title="Fullscreen">
+				<svg class="ic ic-sm"><use href="#ic-max" /></svg>
+			</button>
+		</div>
+
+		<div id="overview">
+			<div
+				style="
+					display: flex;
+					justify-content: space-between;
+					align-items: center;
+					color: #fff;
+				"
+			>
+				<h2 style="font-size: 32px; font-weight: 800">All Slides</h2>
+				<button
+					class="btn-primary"
+					style="margin: 0; padding: 12px 24px; font-size: 16px"
+					onclick="toggleOverview(false)"
+				>
+					Close (Esc)
+				</button>
+			</div>
+			<div class="ov-grid" id="ovGrid"></div>
+		</div>
+
+		<div id="lightbox" onclick="closeZoom()">
+			<img id="lightboxImg" src="" alt="Screenshot preview" />
+		</div>
+
+		<script>
+			const slides = [...document.querySelectorAll(".slide")];
+			const stage = document.getElementById("stage");
+			const hudDots = document.getElementById("hudDots");
+			const hudCount = document.getElementById("hudCount");
+			const prevBtn = document.getElementById("prevBtn");
+			const nextBtn = document.getElementById("nextBtn");
+			const overview = document.getElementById("overview");
+			const ovGrid = document.getElementById("ovGrid");
+			let idx = 0;
+
+			function fit() {
+				const s =
+					Math.min(window.innerWidth / 1920, window.innerHeight / 1080) * 0.96;
+				stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+			}
+			window.addEventListener("resize", fit);
+			fit();
+
+			slides.forEach((s, i) => {
+				const d = document.createElement("button");
+				d.className = "hud-dot" + (i === 0 ? " active" : "");
+				d.onclick = () => go(i);
+				hudDots.appendChild(d);
+
+				const c = document.createElement("div");
+				c.className = "ov-card" + (i === 0 ? " current" : "");
+				c.innerHTML = `<div style="font-family:var(--mono);font-size:13px;color:var(--yellow)">SLIDE ${String(i + 1).padStart(2, "0")}</div><div style="font-size:20px;font-weight:700;margin-top:6px">${s.dataset.title}</div>`;
+				c.onclick = () => {
+					go(i);
+					toggleOverview(false);
+				};
+				ovGrid.appendChild(c);
+			});
+
+			function go(n) {
+				idx = Math.max(0, Math.min(slides.length - 1, n));
+				slides.forEach((s, i) => s.classList.toggle("is-on", i === idx));
+				[...hudDots.children].forEach((d, i) =>
+					d.classList.toggle("active", i === idx),
+				);
+				[...ovGrid.children].forEach((c, i) =>
+					c.classList.toggle("current", i === idx),
+				);
+				hudCount.textContent = `${String(idx + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
+				prevBtn.disabled = idx === 0;
+				nextBtn.disabled = idx === slides.length - 1;
+			}
+			function step(d) {
+				go(idx + d);
+			}
+			function toggleOverview(f) {
+				overview.classList.toggle(
+					"open",
+					f !== undefined ? f : !overview.classList.contains("open"),
+				);
+			}
+			function toggleFS() {
+				!document.fullscreenElement
+					? document.documentElement.requestFullscreen().catch(() => {})
+					: document.exitFullscreen().catch(() => {});
+			}
+
+			/* ---- SLIDE 2: AGENDA ---- */
+			const agendaBtns = [...document.querySelectorAll(".agenda-btn")];
+			let agendaIdx = 0;
+			function pickAgenda(i) {
+				agendaIdx = (i + agendaBtns.length) % agendaBtns.length;
+				agendaBtns.forEach((b, k) =>
+					b.classList.toggle("active", k === agendaIdx),
+				);
+			}
+
+			/* ---- SLIDE 4: TABS ---- */
+			const tabKeys = [
+				"inicio",
+				"explorar",
+				"participar",
+				"comunidad",
+				"perfil",
+			];
+			const tabData = {
+				inicio: [
+					"TAB 1 · NAVY (#003E79)",
+					"Inicio Screens",
+					[
+						"Home (Root)",
+						"Indicator Detail",
+						"Compare A/B",
+						"City Map",
+						"AI Assistant",
+					],
+				],
+				explorar: [
+					"TAB 2 · ORANGE (#F8981D)",
+					"Explorar Screens",
+					[
+						"Explore (Root)",
+						"Indicator Detail",
+						"Compare A/B",
+						"City Map",
+						"AI Assistant",
+					],
+				],
+				participar: [
+					"TAB 3 · DARK PINK (#C60C46)",
+					"Participar Screens",
+					["Surveys List (Root)", "Questionnaire", "Thank You"],
+				],
+				comunidad: [
+					"TAB 4 · GREEN (#D5E04D)",
+					"Comunidad Screens",
+					["Community (Root)", "News", "Forum", "Topic & Replies"],
+				],
+				perfil: [
+					"TAB 5 · YELLOW (#FFC425)",
+					"Perfil Screens",
+					["Profile (Root)", "Saved Favorites", "Tec Verification"],
+				],
+			};
+			let tabIdx = 0;
+			function pickTab(i) {
+				tabIdx = (i + tabKeys.length) % tabKeys.length;
+				document
+					.querySelectorAll(".tab-btn")
+					.forEach((b, k) => b.classList.toggle("active", k === tabIdx));
+				const [sub, title, pills] = tabData[tabKeys[tabIdx]];
+				document.getElementById("tabSub").textContent = sub;
+				document.getElementById("tabTitle").textContent = title;
+				document.getElementById("tabPills").innerHTML = pills
+					.map((p) => `<span>${p}</span>`)
+					.join("");
+			}
+			pickTab(0);
+
+			/* ---- SLIDE 5: COLORS ---- */
+			const swatches = [
+				["#003E79", "#fff", "Inicio — Main Dashboard"],
+				["#F8981D", "#003E79", "Explorar — Search & Compare"],
+				["#C60C46", "#fff", "Participar — Answer Surveys"],
+				["#D5E04D", "#003E79", "Comunidad — News & Forum"],
+				["#FFC425", "#003E79", "Perfil — Saved Items & ID"],
+			];
+			let colorIdx = 0;
+			function pickColor(i) {
+				colorIdx = (i + swatches.length) % swatches.length;
+				document
+					.querySelectorAll(".swatch-btn")
+					.forEach((b, k) => b.classList.toggle("active", k === colorIdx));
+				const [bg, fg, label] = swatches[colorIdx];
+				const p = document.getElementById("colorPreview");
+				p.style.background = bg;
+				p.style.color = fg;
+				document.getElementById("colorLabel").textContent = label;
+			}
+			pickColor(0);
+
+			/* ---- SLIDE 8: DB TIERS ---- */
+			const dbSnippets = [
+				`await SecureStore.setItemAsync("supabase.auth.token", jwt);\nconst safeDraft = await encryptDraft(answers); // Encrypted on device`,
+				`POST /functions/v1/ask  (Authorization: Bearer <User Token>)\n{ "question": "What do young people think about parks?" }`,
+				`SELECT * FROM get_filtered_indicator('ind_bienestar', 'tec_2026', 'gender', 'Mujer');`,
+			];
+			let dbIdx = 0;
+			function pickDb(i) {
+				dbIdx = (i + dbSnippets.length) % dbSnippets.length;
+				document
+					.querySelectorAll(".db-node")
+					.forEach((n, k) => n.classList.toggle("active", k === dbIdx));
+				document.getElementById("dbSnippet").textContent = dbSnippets[dbIdx];
+			}
+			pickDb(0);
+
+			/* ---- SLIDE 9: ER DIAGRAM ---- */
+			const erOrder = [
+				"dimensions",
+				"indicators",
+				"indicator_options",
+				"indicator_summaries",
+				"surveys",
+				"survey_questions",
+				"survey_submissions",
+				"profiles",
+				"favorites",
+				"donations",
+				"assistant_logs",
+				"news",
+				"forum_topics",
+				"forum_replies",
+			];
+			const erDoms = ["all", "analytics", "surveys", "community", "auth"];
+			const erMeta = {
+				dimensions: [
+					"Topics that group the 177 indicators.",
+					["PK id", "name", "sort_order"],
+				],
+				indicators: [
+					"177 local survey indicators and their scores.",
+					["PK id", "FK dimension_id", "positive_pct", "is_published"],
+				],
+				indicator_options: [
+					"Answer choices for each indicator.",
+					["PK id", "FK indicator_id", "code", "is_positive"],
+				],
+				indicator_summaries: [
+					"Saved city results by gender, age, and area.",
+					["PK id", "FK indicator_id", "FK option_id", "filter_type", "pct"],
+				],
+				surveys: [
+					"Active surveys users can answer.",
+					["PK id", "title", "is_active"],
+				],
+				survey_questions: [
+					"Questions inside each survey.",
+					["PK id", "FK survey_id", "FK indicator_id", "options (JSONB)"],
+				],
+				survey_submissions: [
+					"User answers (one per user per survey).",
+					["PK id", "FK survey_id", "FK user_id", "answers (JSONB)"],
+				],
+				profiles: [
+					"User info, role, and @tec.mx status.",
+					["PK id", "role", "is_tec_verified", "first_name", "phone"],
+				],
+				favorites: [
+					"Indicators and news saved by the user.",
+					["PK user_id", "PK item_id", "item_type"],
+				],
+				donations: [
+					"Stripe donation records.",
+					["PK id", "FK user_id", "amount_mxn", "status"],
+				],
+				assistant_logs: [
+					"AI usage logs (never saves what you asked).",
+					["PK id", "status_code", "question_length"],
+				],
+				news: [
+					"Local news articles and summaries.",
+					["PK id", "title", "source", "is_published"],
+				],
+				forum_topics: [
+					"Community discussion posts.",
+					["PK id", "FK user_id", "title", "is_published"],
+				],
+				forum_replies: [
+					"Comments on a discussion post.",
+					["PK id", "FK topic_id", "FK user_id", "body"],
+				],
+			};
+			let curErDomIdx = 0;
+			let curErDom = "all";
+			let curErTbl = "indicators";
+
+			function getVisibleErTables() {
+				return [...document.querySelectorAll(".er-node")]
+					.filter((n) => curErDom === "all" || n.dataset.d === curErDom)
+					.map((n) => n.dataset.t);
+			}
+			function pickEr(t) {
+				curErTbl = t;
+				document
+					.querySelectorAll(".er-node")
+					.forEach((n) => n.classList.toggle("selected", n.dataset.t === t));
+				document
+					.querySelectorAll(".er-edge")
+					.forEach((e) =>
+						e.classList.toggle("hi", e.dataset.r.split(" ").includes(t)),
+					);
+				const [desc, cols] = erMeta[t];
+				document.getElementById("erPop").innerHTML =
+					`<h4>public.${t}</h4><p>${desc}</p><div class="cols">${cols.map((c) => `<span>${c}</span>`).join("")}</div>`;
+			}
+			function filterEr(d, btnIdx) {
+				curErDomIdx = (btnIdx + erDoms.length) % erDoms.length;
+				curErDom = d;
+				document
+					.querySelectorAll(".er-top .pill")
+					.forEach((p, k) => p.classList.toggle("active", k === curErDomIdx));
+				document
+					.querySelectorAll(".er-node")
+					.forEach((n) =>
+						n.classList.toggle("dim", d !== "all" && n.dataset.d !== d),
+					);
+				document
+					.querySelectorAll(".er-edge")
+					.forEach((e) => e.classList.toggle("dim", d !== "all"));
+				const vis = getVisibleErTables();
+				if (!vis.includes(curErTbl) && vis.length) pickEr(vis[0]);
+			}
+			function stepErSection(dir) {
+				const nextIdx = (curErDomIdx + dir + erDoms.length) % erDoms.length;
+				filterEr(erDoms[nextIdx], nextIdx);
+			}
+			pickEr("indicators");
+
+			/* ---- SLIDE 10: CRUD + SIMULATOR ---- */
+			const crudOps = ["C", "R", "U", "D"];
+			const crudNames = ["Create", "Read", "Update", "Delete"];
+			const crudInfo = {
+				C: [
+					[
+						"Submit a Survey",
+						"Saves one response per user using nico_submit_survey().",
+					],
+					[
+						"Post in the Forum",
+						"Signed-in users can start new topics and write replies.",
+					],
+					[
+						"Start a Donation",
+						"Creates a safe Stripe checkout session on the server.",
+					],
+				],
+				R: [
+					[
+						"Compare Results",
+						"Reads offline data or compares AMG 2026 with live Tec 2026.",
+					],
+					[
+						"Read Profile & Saved Items",
+						"Security rules only show your own profile and favorites.",
+					],
+				],
+				U: [
+					[
+						"Verify @tec.mx Email",
+						"Database trigger gives the Tec badge after email confirmation.",
+					],
+					["Confirm Donation", "Stripe webhook marks the donation as paid."],
+				],
+				D: [
+					[
+						"Delete Account",
+						"Removes the user account and hides personal info on old posts.",
+					],
+					[
+						"Remove Saved Items",
+						"Deletes a favorite or clears a local survey draft.",
+					],
+				],
+			};
+			const simOutputs = {
+				C: `> POST /rest/v1/rpc/nico_submit_survey\n> User checked (auth.uid = 8f3a...)\n< 200 OK { "saved": true, "draft_cleared": true }`,
+				R: `> POST /rest/v1/rpc/compare_datasets\n> Filter: { indicator: "ind_bienestar", group: "Women" }\n< 200 OK { "amg_2026": 64.2, "tec_2026": 71.8 }`,
+				U: `> TRIGGER: user confirmed @tec.mx email\n< UPDATED profiles SET role = 'tec_verified'`,
+				D: `> POST /functions/v1/delete-account\n> Cleaning personal data...\n< 200 OK { "account_deleted": true }`,
+			};
+			let crudIdx = 0;
+			function pickCrud(i) {
+				crudIdx = (i + 4) % 4;
+				const op = crudOps[crudIdx];
+				document
+					.querySelectorAll(".crud-btn")
+					.forEach((b, k) => b.classList.toggle("active", k === crudIdx));
+				document.getElementById("crudList").innerHTML = crudInfo[op]
+					.map(
+						([t, d]) =>
+							`<div class="crud-item"><b>${t}</b><span>${d}</span></div>`,
+					)
+					.join("");
+				document.getElementById("simTitle").textContent =
+					`Try ${crudNames[crudIdx]} Operation`;
+				runSim();
+			}
+			function runSim() {
+				document.getElementById("simOut").textContent =
+					simOutputs[crudOps[crudIdx]];
+			}
+			pickCrud(0);
+
+			/* ---- SCREENSHOT LIGHTBOX ---- */
+			const lightbox = document.getElementById("lightbox");
+			const lightboxImg = document.getElementById("lightboxImg");
+			function openZoom(src) {
+				lightboxImg.src = src;
+				lightbox.classList.add("open");
+			}
+			function closeZoom() {
+				lightbox.classList.remove("open");
+			}
+
+			/* ---- FULL KEYBOARD CONTROLLER ---- */
+			window.addEventListener("keydown", (e) => {
+				if (e.key === "Escape") {
+					toggleOverview(false);
+					closeZoom();
+					return;
+				}
+				if (e.key.toLowerCase() === "g") {
+					toggleOverview();
+					return;
+				}
+				if (e.key.toLowerCase() === "f") {
+					toggleFS();
+					return;
+				}
+				if (overview.classList.contains("open")) return;
+
+				// Slide navigation
+				if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
+					e.preventDefault();
+					step(1);
+					return;
+				}
+				if (e.key === "ArrowLeft" || e.key === "PageUp") {
+					e.preventDefault();
+					step(-1);
+					return;
+				}
+				if (e.key === "Home") {
+					go(0);
+					return;
+				}
+				if (e.key === "End") {
+					go(slides.length - 1);
+					return;
+				}
+
+				// Within-slide interactive controls (Up / Down / Enter / 1-7)
+				const up = e.key === "ArrowUp";
+				const down = e.key === "ArrowDown";
+				const enter = e.key === "Enter";
+				const num = /^[1-7]$/.test(e.key) ? Number(e.key) : null;
+
+				if (idx === 0 && enter) {
+					go(1);
+				} else if (idx === 2) {
+					// Agenda
+					if (down) {
+						e.preventDefault();
+						pickAgenda(agendaIdx + 1);
+					} else if (up) {
+						e.preventDefault();
+						pickAgenda(agendaIdx - 1);
+					} else if (enter) {
+						go(Number(agendaBtns[agendaIdx].dataset.go));
+					} else if (num) {
+						go(Number(agendaBtns[num - 1].dataset.go));
+					}
+				} else if (idx === 4) {
+					// 5 Tabs
+					if (down) {
+						e.preventDefault();
+						pickTab(tabIdx + 1);
+					} else if (up) {
+						e.preventDefault();
+						pickTab(tabIdx - 1);
+					} else if (num && num <= 5) {
+						pickTab(num - 1);
+					}
+				} else if (idx === 5) {
+					// Colors
+					if (down) {
+						e.preventDefault();
+						pickColor(colorIdx + 1);
+					} else if (up) {
+						e.preventDefault();
+						pickColor(colorIdx - 1);
+					} else if (num && num <= 5) {
+						pickColor(num - 1);
+					}
+				} else if (idx === 8) {
+					// DB Tiers
+					if (down) {
+						e.preventDefault();
+						pickDb(dbIdx + 1);
+					} else if (up) {
+						e.preventDefault();
+						pickDb(dbIdx - 1);
+					} else if (num && num <= 3) {
+						pickDb(num - 1);
+					}
+				} else if (idx === 9) {
+					// ER Diagram: Up/Down cycles DB sections
+					if (down) {
+						e.preventDefault();
+						stepErSection(1);
+					} else if (up) {
+						e.preventDefault();
+						stepErSection(-1);
+					} else if (num && num <= 5) {
+						filterEr(erDoms[num - 1], num - 1);
+					}
+				} else if (idx === 10) {
+					// CRUD
+					if (down) {
+						e.preventDefault();
+						pickCrud(crudIdx + 1);
+					} else if (up) {
+						e.preventDefault();
+						pickCrud(crudIdx - 1);
+					} else if (num && num <= 4) {
+						pickCrud(num - 1);
+					} else if (enter) {
+						e.preventDefault();
+						runSim();
+					}
+				} else if (idx === 14 && enter) {
+					go(0);
+				}
+			});
+		</script>
+	</body>
 </html>
+w
