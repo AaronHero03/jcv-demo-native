@@ -1,4 +1,5 @@
-import { Pressable, Text } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { Pressable } from "react-native";
 import { DrawerActions, useNavigation } from "@react-navigation/native";
 
 export default function MenuButton({ color }: { color: string }) {
@@ -10,7 +11,7 @@ export default function MenuButton({ color }: { color: string }) {
 			hitSlop={12}
 			style={{ paddingHorizontal: 8 }}
 		>
-			<Text style={{ color, fontSize: 24 }}>☰</Text>
+			<Ionicons name="menu" size={28} color={color} />
 		</Pressable>
 	);
 }

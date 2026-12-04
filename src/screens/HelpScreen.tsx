@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Hero from '../components/Hero';
@@ -6,15 +7,15 @@ import { colors, tabTheme } from '../theme/colors';
 const faqs = [
   {
     q: '¿Cómo busco y filtro indicadores?',
-    a: 'Ve a la pestaña Explorar, escribe una palabra clave en el buscador o selecciona una categoría (Bienestar, Educación, Tiempo y Rutina).',
+    a: 'Ve a la pestaña Explorar, escribe una palabra clave en el buscador o filtra por fuente (AMG 2026 o Encuesta Tec), dimensión temática y grupo demográfico (género, edad o estrato).',
   },
   {
-    q: '¿Cómo comparo dos municipios?',
-    a: 'Abre cualquier indicador y toca "Comparar municipios (A/B)" para elegir Municipio A y Municipio B de forma independiente.',
+    q: '¿Cómo comparo resultados entre fuentes o grupos?',
+    a: 'Abre cualquier indicador o entra a Comparar A/B desde Inicio para contrastar AMG 2026 vs. Encuesta Tec en vivo, o comparar entre grupos (género, edad y estrato socioeconómico). No se muestran comparaciones por municipio porque las muestras municipales no son representativas.',
   },
   {
     q: '¿Dónde veo mis indicadores y noticias guardadas?',
-    a: 'Toca la estrella ☆ en cualquier indicador o noticia y consúltalos desde Perfil → Favoritos.',
+    a: 'Toca el ícono de estrella en cualquier indicador o noticia y consúltalos desde Perfil → Mis favoritos.',
   },
   {
     q: '¿Para qué sirve la Verificación TEC?',
@@ -30,7 +31,7 @@ export default function HelpScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Hero
         page={{
-          emoji: '❓',
+          icon: 'help-circle',
           title: 'Ayuda',
           text: 'Preguntas frecuentes sobre el uso de Jalisco Cómo Vamos.',
         }}
@@ -48,7 +49,11 @@ export default function HelpScreen() {
           >
             <View style={styles.headerRow}>
               <Text style={styles.question}>{item.q}</Text>
-              <Text style={styles.chevron}>{isOpen ? '−' : '+'}</Text>
+              <Ionicons
+                name={isOpen ? 'chevron-up' : 'chevron-down'}
+                size={20}
+                color={colors.muted}
+              />
             </View>
             {isOpen && <Text style={styles.answer}>{item.a}</Text>}
           </Pressable>
@@ -71,6 +76,5 @@ const styles = StyleSheet.create({
   },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   question: { flex: 1, fontSize: 15, fontWeight: '800', color: colors.navy },
-  chevron: { fontSize: 20, fontWeight: '800', color: colors.muted },
   answer: { fontSize: 14, color: colors.muted, lineHeight: 20 },
 });

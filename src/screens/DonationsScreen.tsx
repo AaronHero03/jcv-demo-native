@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
@@ -21,7 +22,7 @@ const presets = [30, 50, 100, 500];
 export default function DonationsScreen() {
   const { userId } = useAppState();
   return <ScrollView contentContainerStyle={styles.content}>
-    <Hero page={{ emoji: '💛', title: 'Donativos', text: 'Apoya las encuestas y el análisis ciudadano independiente en Jalisco.' }}
+    <Hero page={{ icon: 'heart', title: 'Donativos', text: 'Apoya las encuestas y el análisis ciudadano independiente en Jalisco.' }}
       color={colors.navy} ink={colors.white} />
     {userId && supabase ? <Checkout key={userId} userId={userId} /> :
       <LoadNotice text={supabase ? 'Inicia sesión para donar y consultar tus donativos.' : 'Vista previa. El pago se habilita al conectar Supabase y Stripe.'} />}
@@ -74,8 +75,9 @@ function Checkout({ userId }: { userId: string }) {
     <View style={styles.card}>
       {stripeTestMode ? (
         <View style={styles.testBanner}>
+          <Ionicons name="flask" size={18} color={colors.navy} style={{ marginTop: 1 }} />
           <Text style={styles.testText}>
-            🧪 Modo de prueba de Stripe: no se realizan cargos reales. Usa la tarjeta 4242 4242 4242 4242, cualquier fecha futura y cualquier CVC.
+            Modo de prueba de Stripe: no se realizan cargos reales. Usa la tarjeta 4242 4242 4242 4242, cualquier fecha futura y cualquier CVC.
           </Text>
         </View>
       ) : null}
@@ -128,8 +130,8 @@ const styles = StyleSheet.create({
   action: { color: colors.white, fontWeight: '800', fontSize: 16 },
   hint: { color: colors.muted, fontSize: 13, lineHeight: 18 },
   message: { color: colors.navy, fontWeight: '600' },
-  testBanner: { padding: 12, borderRadius: 12, backgroundColor: '#EEF4FB', borderWidth: 1, borderColor: '#C9DAF0' },
-  testText: { color: colors.navy, fontSize: 13, lineHeight: 18 },
+  testBanner: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 12, borderRadius: 12, backgroundColor: '#EEF4FB', borderWidth: 1, borderColor: '#C9DAF0' },
+  testText: { flex: 1, color: colors.navy, fontSize: 13, lineHeight: 18 },
   historyRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.border },
   amount: { color: colors.navy, fontWeight: '800', fontSize: 15 },
   status: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },

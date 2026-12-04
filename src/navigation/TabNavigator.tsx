@@ -1,4 +1,4 @@
-import { Text } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import TabStack from './TabStack';
 import { tabs } from '../data/pages';
@@ -22,7 +22,9 @@ export default function TabNavigator() {
           options={{
             title: t.label,
             tabBarActiveBackgroundColor: `${tabTheme[t.id].color}1A`,
-            tabBarIcon: ({ focused }) => <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.45 }}>{t.emoji}</Text>,
+            tabBarIcon: ({ focused, color, size }) => (
+              <Ionicons name={focused ? t.activeIcon : t.icon} size={size ?? 22} color={color} />
+            ),
           }}
         />
       ))}

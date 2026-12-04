@@ -64,8 +64,8 @@ describe('UI primitives & useFocusedData', () => {
     const retry = jest.fn();
     await render(
       <>
-        <Hero page={{ emoji: '📊', title: 'Título', text: 'Subtítulo' }} color="#003E79" ink="#FFFFFF" />
-        <NavRow emoji="📰" label="Noticias" tint="#003E79" onPress={retry} />
+        <Hero page={{ icon: 'bar-chart-outline', title: 'Título', text: 'Subtítulo' }} color="#003E79" ink="#FFFFFF" />
+        <NavRow icon="newspaper-outline" label="Noticias" tint="#003E79" onPress={retry} />
         <LoadNotice error="Fallo temporal" retry={retry} />
       </>
     );

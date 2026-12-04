@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute, type ParamListBase, type RouteProp } from '@react-navigation/native';
@@ -38,7 +39,8 @@ export default function IndicatorDetailScreen() {
             accessibilityRole="button"
             accessibilityLabel={fav ? 'Quitar de favoritos' : 'Guardar en favoritos'}
           >
-            <Text style={styles.favText}>{fav ? '⭐ Guardado' : '☆ Guardar'}</Text>
+            <Ionicons name="star" size={16} color={fav ? colors.orange : '#94A3B8'} />
+            <Text style={styles.favText}>{fav ? 'Guardado' : 'Guardar'}</Text>
           </Pressable>
         </View>
         <Text style={[styles.title, { color: theme.ink }]}>{indicator.title}</Text>
@@ -103,7 +105,7 @@ export default function IndicatorDetailScreen() {
 
       <View style={styles.actions}>
         <NavRow
-          emoji="⚖️"
+          icon="git-compare"
           label="Comparar AMG 2026 vs. Encuesta Tec"
           tint={theme.color}
           onPress={() =>
@@ -111,7 +113,7 @@ export default function IndicatorDetailScreen() {
           }
         />
         <NavRow
-          emoji="👥"
+          icon="people"
           label="Comparar entre grupos (género, edad, estrato)"
           tint={theme.color}
           onPress={() => navigation.push('comparar', { tab, indicatorId: indicator.id, mode: 'groups', filter })}
@@ -128,6 +130,9 @@ const styles = StyleSheet.create({
   headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   category: { fontSize: 12, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 1 },
   favButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 14,

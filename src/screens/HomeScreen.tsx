@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, type ParamListBase } from '@react-navigation/native';
@@ -44,7 +45,7 @@ export default function HomeScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Hero
         page={{
-          emoji: '🏠',
+          icon: 'home',
           title: greeting,
           text: `${datasetMeta.name} · ${datasetMeta.totalRespondents} jóvenes encuestados en el AMG.`,
         }}
@@ -54,7 +55,10 @@ export default function HomeScreen() {
 
       {/* El asistente es una función principal: a la vista desde el inicio, no al final de la pantalla. */}
       <View style={styles.askCard}>
-        <Text style={styles.askTitle}>💬 Pregúntale al asistente</Text>
+        <View style={styles.askTitleRow}>
+          <Ionicons name="sparkles" size={20} color={colors.navy} />
+          <Text style={styles.askTitle}>Pregúntale al asistente</Text>
+        </View>
         <Text style={styles.askText}>
           Haz preguntas sobre la encuesta con tus palabras. Responde con datos y cita sus fuentes.
         </Text>
@@ -97,25 +101,25 @@ export default function HomeScreen() {
       <Text style={styles.sectionTitle}>Accesos rápidos</Text>
       <View style={styles.links}>
         <NavRow
-          emoji="🔎"
+          icon="search"
           label="Explorar todos los indicadores"
           tint={colors.orange}
           onPress={() => navigation.navigate('explorarTab')}
         />
         <NavRow
-          emoji="⚖️"
+          icon="git-compare"
           label="Comparar AMG 2026 vs. Encuesta Tec"
           tint={colors.navy}
           onPress={() => navigation.push('comparar', { tab: 'inicio' })}
         />
         <NavRow
-          emoji="📝"
+          icon="clipboard"
           label="Responder encuesta vigente"
           tint={colors.darkPink}
           onPress={() => navigation.navigate('participarTab')}
         />
         <NavRow
-          emoji="🎙️"
+          icon="sparkles"
           label="Preguntar al asistente"
           tint={theme.color}
           onPress={() => navigation.push('asistente', { tab: 'inicio' })}
@@ -138,6 +142,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.yellow,
   },
+  askTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   askTitle: { fontSize: 18, fontWeight: '800', color: colors.navy },
   askText: { fontSize: 14, color: colors.muted, lineHeight: 20 },
   askChip: {

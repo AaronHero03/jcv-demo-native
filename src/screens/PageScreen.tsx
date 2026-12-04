@@ -19,7 +19,7 @@ export default function PageScreen() {
       <Hero page={page} color={theme.color} ink={theme.ink} />
       {page.links?.map(([label, to]) => (
         // push = apilar una pantalla nueva encima; la flecha ← del header hace pop.
-        <NavRow key={label} emoji={pages[to].emoji} label={label} tint={theme.color} onPress={() => navigation.push(to, { tab })} />
+        <NavRow key={label} icon={pages[to].icon} label={label} tint={theme.color} onPress={() => navigation.push(to, { tab })} />
       ))}
     </ScrollView>
   );

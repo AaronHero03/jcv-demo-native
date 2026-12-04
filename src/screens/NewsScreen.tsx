@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useAppState } from '../context/AppStateContext';
 import { loadNews } from '../lib/community';
@@ -22,7 +23,7 @@ export default function NewsScreen() {
                 {item.source} · {item.date}
               </Text>
               <Pressable onPress={() => toggleFavorite(item.id, 'news')} hitSlop={10} accessibilityRole="button" accessibilityLabel={isFavorite(item.id) ? 'Quitar de favoritos' : 'Guardar en favoritos'}>
-                <Text style={styles.star}>{fav ? '⭐' : '☆'}</Text>
+                <Ionicons name="star" size={22} color={fav ? colors.yellow : '#CBD5E1'} />
               </Pressable>
             </View>
             <Text style={styles.title}>{item.title}</Text>

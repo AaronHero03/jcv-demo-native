@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
 import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useNavigation, type ParamListBase } from '@react-navigation/native';
@@ -75,7 +76,7 @@ export default function ExploreScreen() {
         )}
         ListEmptyComponent={
           <View style={styles.emptyBox}>
-            <Text style={styles.emptyEmoji}>🔎</Text>
+            <Ionicons name="search" size={36} color={colors.muted} />
             <Text style={styles.emptyTitle}>Sin resultados</Text>
             <Text style={styles.emptyText}>
               No hay indicadores que coincidan con “{query.trim()}” en {dimension === 'Todas' ? 'ninguna dimensión' : dimension}.

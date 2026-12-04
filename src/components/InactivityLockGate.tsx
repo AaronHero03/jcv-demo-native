@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
 	AppState,
@@ -108,7 +109,9 @@ export default function InactivityLockGate({
 			{locked && (
 				<View style={styles.overlay} accessibilityViewIsModal>
 					<View style={styles.card}>
-						<Text style={styles.emoji}>🔒</Text>
+						<View style={styles.iconCircle}>
+							<Ionicons name="lock-closed" size={32} color={colors.navy} />
+						</View>
 						<Text style={styles.title}>Sesión bloqueada por inactividad</Text>
 						<Text style={styles.desc}>
 							{userFirstName ? `Hola, ${userFirstName}. ` : ""}
@@ -166,7 +169,14 @@ const styles = StyleSheet.create({
 		gap: 12,
 		alignItems: "center",
 	},
-	emoji: { fontSize: 36 },
+	iconCircle: {
+		width: 60,
+		height: 60,
+		borderRadius: 30,
+		backgroundColor: "#EEF4FB",
+		alignItems: "center",
+		justifyContent: "center",
+	},
 	title: {
 		fontSize: 19,
 		fontWeight: "800",

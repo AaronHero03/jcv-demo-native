@@ -10,7 +10,7 @@ export default function MethodologyScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Hero
         page={{
-          emoji: '🧪',
+          icon: 'flask',
           title: 'Metodología',
           text: 'Cómo se levantan, validan y calculan los indicadores.',
         }}

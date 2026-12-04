@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Indicator } from '../data/indicators';
 import { colors } from '../theme/colors';
@@ -52,9 +53,14 @@ export default function IndicatorCard({
               onToggleFavorite();
             }}
             hitSlop={10}
+            accessibilityRole="button"
             accessibilityLabel={isFavorite ? 'Quitar de favoritos' : 'Guardar en favoritos'}
           >
-            <Text style={styles.star}>{isFavorite ? '⭐' : '☆'}</Text>
+            <Ionicons
+              name="star"
+              size={22}
+              color={isFavorite ? colors.yellow : '#CBD5E1'}
+            />
           </Pressable>
         )}
       </View>

@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { useNavigation, type NavigationProp, type ParamListBase } from '@react-navigation/native';
 import { tabStacks } from '../data/pages';
@@ -26,12 +27,13 @@ export default function AskAssistantButton({ tab, color }: { tab: TabId; color: 
       hitSlop={12}
       style={[styles.pill, { borderColor: color }]}
     >
-      <Text style={[styles.text, { color }]}>💬 IA</Text>
+      <Ionicons name="sparkles" size={14} color={color} />
+      <Text style={[styles.text, { color }]}>IA</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  pill: { borderWidth: 1.5, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginRight: 4 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1.5, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginRight: 4 },
   text: { fontSize: 14, fontWeight: '800' },
 });

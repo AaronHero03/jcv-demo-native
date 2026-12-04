@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { loadPublishedIndicators } from '../lib/publication';
 import { useFocusedData } from '../hooks/useFocusedData';
 import LoadNotice from '../components/LoadNotice';
@@ -45,8 +46,9 @@ export default function MapMockScreen() {
       </ScrollView>
 
       <View style={styles.noteBox}>
+        <Ionicons name="map" size={16} color={colors.navy} />
         <Text style={styles.noteText}>
-          🗺️ Desglose territorial real de {indicator.period} · Promedio AMG: {indicator.positivePct}%
+          Desglose territorial real de {indicator.period} · Promedio AMG: {indicator.positivePct}%
         </Text>
       </View>
 
@@ -93,11 +95,14 @@ const styles = StyleSheet.create({
   },
   chipText: { fontSize: 13, fontWeight: '700', color: colors.navy },
   noteBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     padding: 12,
     borderRadius: 14,
     backgroundColor: '#EAF0F6',
   },
-  noteText: { fontSize: 13, fontWeight: '600', color: colors.navy },
+  noteText: { flex: 1, fontSize: 13, fontWeight: '600', color: colors.navy },
   muniCard: {
     padding: 14,
     borderRadius: 16,

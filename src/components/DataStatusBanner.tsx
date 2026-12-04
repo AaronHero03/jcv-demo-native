@@ -1,4 +1,6 @@
+import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import type { IconName } from '../data/pages';
 import { LOW_SAMPLE_THRESHOLD } from '../data/filters';
 import type { StatsResult } from '../data/indicatorSummaries';
 import { colors } from '../theme/colors';
@@ -30,20 +32,20 @@ export default function DataStatusBanner({ result, loading, sampleSize }: DataSt
           {loading ? (
             <ActivityIndicator size="small" color={colors.navy} />
           ) : (
-            <Text style={styles.dot}>{icons[status.tone]}</Text>
+            <Ionicons name={icons[status.tone].name} size={16} color={icons[status.tone].color} />
           )}
           <Text style={styles.text}>{status.text}</Text>
         </View>
       )}
       {showEmptySample && (
         <View style={[styles.banner, toneStyles.warn]}>
-          <Text style={styles.dot}>ℹ️</Text>
+          <Ionicons name="information-circle" size={16} color={colors.orange} />
           <Text style={styles.text}>Aún no hay respuestas para este grupo.</Text>
         </View>
       )}
       {showLowSample && (
         <View style={[styles.banner, toneStyles.warn]}>
-          <Text style={styles.dot}>⚠️</Text>
+          <Ionicons name="warning" size={16} color={colors.orange} />
           <Text style={styles.text}>
             Muestra pequeña (n={n}). El resultado no es representativo; interprétalo con cautela.
           </Text>
@@ -72,7 +74,11 @@ function describe(result: StatsResult): { tone: Tone; text: string } | null {
   }
 }
 
-const icons: Record<Tone, string> = { live: '🟢', offline: '📴', warn: '⚠️' };
+const icons: Record<Tone, { name: IconName; color: string }> = {
+  live: { name: 'radio-button-on', color: '#2E8B57' },
+  offline: { name: 'cloud-offline', color: colors.navy },
+  warn: { name: 'warning', color: colors.orange },
+};
 
 const styles = StyleSheet.create({
   wrap: { gap: 6 },

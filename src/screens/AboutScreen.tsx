@@ -1,7 +1,9 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Hero from '../components/Hero';
 import { datasetMeta, municipalities } from '../data/indicators';
 import { colors, tabTheme } from '../theme/colors';
+
+const jcvLogo = require('../../assets/jcv_logo.png');
 
 export default function AboutScreen() {
   const theme = tabTheme.drawer;
@@ -10,13 +12,22 @@ export default function AboutScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Hero
         page={{
-          emoji: 'ℹ️',
+          icon: 'information-circle',
           title: 'Acerca de JCV',
           text: 'Observatorio ciudadano para entender cómo vivimos en Jalisco.',
         }}
         color={theme.color}
         ink={theme.ink}
       />
+
+      <View style={styles.logoCard}>
+        <Image
+          source={jcvLogo}
+          style={styles.logo}
+          resizeMode="contain"
+          accessibilityLabel="Logotipo de Jalisco Cómo Vamos"
+        />
+      </View>
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>¿Quiénes somos?</Text>
@@ -46,6 +57,15 @@ export default function AboutScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 12, paddingBottom: 32 },
+  logoCard: {
+    padding: 18,
+    borderRadius: 18,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: '#E1E5E8',
+    alignItems: 'center',
+  },
+  logo: { width: 220, height: 84 },
   card: {
     padding: 16,
     borderRadius: 18,

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useNavigation, type ParamListBase } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,7 +7,7 @@ import { MIN_PASSWORD_LENGTH, useAppState } from '../context/AppStateContext';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { colors } from '../theme/colors';
 
-const dots = [colors.brightYellow, colors.orange, colors.pink, colors.green, colors.yellow];
+const jcvLogoDark = require('../../assets/jcv_logo_dark.png');
 
 export default function WelcomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<ParamListBase>>();
@@ -126,12 +126,12 @@ export default function WelcomeScreen() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <View style={styles.dots}>
-        {dots.map((c) => (
-          <View key={c} style={[styles.dot, { backgroundColor: c }]} />
-        ))}
-      </View>
-      <Text style={styles.eyebrow}>JALISCO CÓMO VAMOS</Text>
+      <Image
+        source={jcvLogoDark}
+        style={styles.logo}
+        resizeMode="contain"
+        accessibilityLabel="Logotipo de Jalisco Cómo Vamos"
+      />
       <Text style={styles.title}>Datos para entender cómo vivimos.</Text>
 
       {showAuthForm && resetStep === 'code' ? (
@@ -242,7 +242,7 @@ export default function WelcomeScreen() {
           {infoMsg && <Text accessibilityLiveRegion="polite" style={styles.infoText}>{infoMsg}</Text>}
           {isRegister && (
             <Text style={styles.legal}>
-              Al crear tu cuenta aceptas el Aviso de Privacidad de Jalisco Cómo Vamos (menú ☰ → Privacidad).
+              Al crear tu cuenta aceptas el Aviso de Privacidad de Jalisco Cómo Vamos (menú lateral → Privacidad).
             </Text>
           )}
           <Pressable
@@ -290,10 +290,8 @@ export default function WelcomeScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, justifyContent: 'center', padding: 26, backgroundColor: colors.navy },
-  dots: { flexDirection: 'row', gap: 10, marginBottom: 26 },
-  dot: { width: 16, height: 16, borderRadius: 8 },
-  eyebrow: { color: '#83DED4', fontSize: 12, fontWeight: '800', letterSpacing: 1.5 },
-  title: { color: colors.white, fontSize: 34, fontWeight: '800', marginTop: 8, marginBottom: 30 },
+  logo: { width: 230, height: 92, marginBottom: 22 },
+  title: { color: colors.white, fontSize: 34, fontWeight: '800', marginBottom: 30 },
   button: { minHeight: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginTop: 12 },
   outline: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)' },
   buttonText: { color: colors.navy, fontSize: 16, fontWeight: '700' },

@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation, type ParamListBase } from '@react-navigation/native';
@@ -27,7 +28,8 @@ export default function ProfileScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isUser]));
 
-  const roleLabel = userRole === 'admin' ? '🛡️ Administración' : isTecVerified ? '🎓 Comunidad Tec verificada' : '👤 Cuenta ciudadana';
+  const roleIcon = userRole === 'admin' ? 'shield-checkmark' : isTecVerified ? 'school' : 'person';
+  const roleLabel = userRole === 'admin' ? 'Administración' : isTecVerified ? 'Comunidad Tec verificada' : 'Cuenta ciudadana';
 
   const handleLogout = async () => {
     setBusy(true);
@@ -63,7 +65,7 @@ export default function ProfileScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Hero
         page={{
-          emoji: '👤',
+          icon: 'person',
           title: isUser ? (userFirstName ? `Hola, ${userFirstName}` : 'Mi perfil') : 'Invitado',
           text: isUser && userEmail ? userEmail : 'Explora los datos sin cuenta. Inicia sesión para guardar favoritos y participar.',
         }}
@@ -73,6 +75,7 @@ export default function ProfileScreen() {
 
       {isUser && (
         <View style={styles.badge} accessibilityRole="text">
+          <Ionicons name={roleIcon} size={15} color={colors.navy} />
           <Text style={styles.badgeText}>{roleLabel}</Text>
         </View>
       )}
@@ -90,13 +93,13 @@ export default function ProfileScreen() {
 
       <View style={styles.links}>
         <NavRow
-          emoji="⭐"
+          icon="star"
           label="Mis favoritos"
           tint={theme.color}
           onPress={() => navigation.push('favoritos', { tab: 'perfil' })}
         />
         <NavRow
-          emoji="🎓"
+          icon="school"
           label={isTecVerified ? 'Verificación Tec (completada)' : 'Verificación Tec'}
           tint={theme.color}
           onPress={() => navigation.push('verificacion', { tab: 'perfil' })}
@@ -129,6 +132,9 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 12, paddingBottom: 32 },
   badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     alignSelf: 'flex-start',
     paddingHorizontal: 12,
     paddingVertical: 6,

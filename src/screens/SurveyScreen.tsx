@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { useNavigation, useRoute, type ParamListBase, type RouteProp } from '@react-navigation/native';
@@ -313,7 +314,7 @@ function MultiInput({ q, answers, onChange }: InputProps<MultiQuestion>) {
       accessibilityState={{ checked }}
     >
       <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
-        {checked && <Text style={styles.checkMark}>✓</Text>}
+        {checked && <Ionicons name="checkmark" size={14} color={colors.white} />}
       </View>
       <Text style={[styles.optionText, checked && styles.optionTextSelected]}>{label}</Text>
     </Pressable>

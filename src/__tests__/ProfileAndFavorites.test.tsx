@@ -65,7 +65,7 @@ describe('ProfileScreen & FavoritesScreen', () => {
     );
 
     expect(screen.getByText('aaron@tec.mx')).toBeTruthy();
-    expect(screen.getByText('🎓 Comunidad Tec verificada')).toBeTruthy();
+    expect(screen.getByText('Comunidad Tec verificada')).toBeTruthy();
     expect(screen.getByText('1')).toBeTruthy();
   });
 
@@ -94,7 +94,7 @@ describe('ProfileScreen & FavoritesScreen', () => {
     expect(screen.getByText('Satisfacción con la vida')).toBeTruthy();
     expect(screen.getByText('Resultados de la Encuesta Bienestar de Jóvenes Jul–Ago 2026')).toBeTruthy();
 
-    const stars = screen.getAllByText('⭐');
+    const stars = screen.getAllByLabelText('Quitar de favoritos');
     await fireEvent.press(stars[0]);
     expect(screen.queryByText('Satisfacción con la vida')).toBeNull();
   });

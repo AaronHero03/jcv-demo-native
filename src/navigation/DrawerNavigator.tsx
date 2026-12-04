@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import { Ionicons } from '@expo/vector-icons';
 import { createDrawerNavigator } from '@react-navigation/drawer';
 import DrawerContent from '../components/DrawerContent';
 import AboutScreen from '../screens/AboutScreen';
@@ -32,7 +33,15 @@ export default function DrawerNavigator() {
       drawerContent={(props) => <DrawerContent {...props} />}
       screenOptions={{ headerStyle: { backgroundColor: colors.navy }, headerTintColor: colors.white, drawerActiveTintColor: colors.navy, drawerActiveBackgroundColor: '#FFF4D6' }}
     >
-      <Drawer.Screen name="Principal" component={TabNavigator} options={{ headerShown: false, drawerLabel: '🏠  Principal' }} />
+      <Drawer.Screen
+        name="Principal"
+        component={TabNavigator}
+        options={{
+          headerShown: false,
+          drawerLabel: 'Principal',
+          drawerIcon: ({ color, size }) => <Ionicons name="home" size={size} color={color} />,
+        }}
+      />
       {drawerPages.filter(id => id !== 'admin' || isAdmin).map((id) => {
         const isDonations = id === 'donativos';
         return (
@@ -42,7 +51,10 @@ export default function DrawerNavigator() {
             component={drawerScreenById[id] ?? PageScreen}
             options={{
               title: pages[id].title,
-              drawerLabel: `${pages[id].emoji}  ${pages[id].title}`,
+              drawerLabel: pages[id].title,
+              drawerIcon: ({ color, size }) => (
+                <Ionicons name={pages[id].icon} size={size} color={isDonations ? colors.orange : color} />
+              ),
               drawerItemStyle: isDonations
                 ? {
                     backgroundColor: '#FFF9E6',

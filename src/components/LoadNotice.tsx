@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../theme/colors';
 
@@ -15,9 +16,13 @@ export default function LoadNotice({ error, retry, text }: { error?: string; ret
         {loading ? (
           <ActivityIndicator color={colors.navy} accessibilityLabel="Cargando" />
         ) : (
-          <Text style={styles.emoji} accessibilityElementsHidden importantForAccessibility="no">
-            {error ? '⚠️' : 'ℹ️'}
-          </Text>
+          <Ionicons
+            name={error ? 'warning' : 'information-circle'}
+            size={28}
+            color={error ? colors.orange : colors.navy}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+          />
         )}
         <Text accessibilityLiveRegion="polite" style={styles.text}>{error || text || 'Cargando…'}</Text>
         {error && retry ? (

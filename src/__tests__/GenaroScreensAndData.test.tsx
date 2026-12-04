@@ -92,7 +92,7 @@ describe('BarChart & IndicatorCard', () => {
     await fireEvent.press(screen.getByText(indicators[0].title));
     expect(onPress).toHaveBeenCalled();
 
-    await fireEvent.press(screen.getByText('☆'));
+    await fireEvent.press(screen.getByLabelText('Guardar en favoritos'));
     expect(onFav).toHaveBeenCalled();
   });
 });

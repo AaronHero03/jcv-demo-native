@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useCallback } from 'react';
 import { useFocusEffect, useNavigation, type ParamListBase } from '@react-navigation/native';
@@ -29,7 +30,7 @@ export default function ParticipateScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Hero
         page={{
-          emoji: '📝',
+          icon: 'clipboard',
           title: 'Participar',
           text: 'Responde encuestas ciudadanas y consulta tu historial de participación.',
         }}
@@ -68,7 +69,10 @@ export default function ParticipateScreen() {
       ) : (
         completed.map((s) => (
           <View key={s.id} style={[styles.card, styles.completedCard]}>
-            <Text style={styles.completedBadge}>✅ Completada</Text>
+            <View style={styles.completedRow}>
+              <Ionicons name="checkmark-circle" size={16} color="#2E8B57" />
+              <Text style={styles.completedBadge}>Completada</Text>
+            </View>
             <Text style={styles.title}>{s.title}</Text>
             <Text style={styles.desc}>{s.period}</Text>
           </View>
@@ -98,6 +102,7 @@ const styles = StyleSheet.create({
   desc: { fontSize: 13, color: colors.muted, lineHeight: 18 },
   cta: { marginTop: 4, paddingVertical: 10, borderRadius: 12, alignItems: 'center' },
   ctaText: { fontSize: 14, fontWeight: '800' },
+  completedRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   completedBadge: { fontSize: 12, fontWeight: '800', color: '#2E8B57' },
   emptyCard: { padding: 16, borderRadius: 16, backgroundColor: '#EAF6EE' },
   emptyText: { fontSize: 14, fontWeight: '700', color: '#2E8B57' },

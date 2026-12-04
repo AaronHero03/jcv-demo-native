@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { loadPublishedIndicators } from '../lib/publication';
 import { useFocusedData } from '../hooks/useFocusedData';
 import LoadNotice from '../components/LoadNotice';
@@ -20,7 +21,7 @@ export default function FavoritesScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       {isEmpty ? (
         <View style={styles.emptyBox}>
-          <Text style={styles.emptyEmoji}>⭐</Text>
+          <Ionicons name="star" size={38} color={colors.muted} />
           <Text style={styles.emptyTitle}>Aún no tienes favoritos</Text>
           <Text style={styles.emptyText}>
             Toca la estrella en cualquier indicador o noticia para guardarlo aquí.
@@ -42,7 +43,7 @@ export default function FavoritesScreen() {
                       </Text>
                     </View>
                     <Pressable onPress={() => toggleFavorite(ind.id)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Quitar de favoritos">
-                      <Text style={styles.star}>⭐</Text>
+                      <Ionicons name="star" size={22} color={colors.yellow} />
                     </Pressable>
                   </View>
                 </View>
@@ -63,7 +64,7 @@ export default function FavoritesScreen() {
                       <Text style={styles.title}>{n.title}</Text>
                     </View>
                     <Pressable onPress={() => toggleFavorite(n.id, 'news')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Quitar de favoritos">
-                      <Text style={styles.star}>⭐</Text>
+                      <Ionicons name="star" size={22} color={colors.yellow} />
                     </Pressable>
                   </View>
                 </View>

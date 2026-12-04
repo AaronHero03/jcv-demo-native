@@ -10,7 +10,7 @@ export default function PrivacyScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Hero
         page={{
-          emoji: '🔒',
+          icon: 'lock-closed',
           title: 'Privacidad',
           text: 'Cómo protegemos tu información en la aplicación.',
         }}

@@ -21,7 +21,7 @@ export default function CommunityScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Hero
         page={{
-          emoji: '🤝',
+          icon: 'people',
           title: 'Comunidad',
           text: `${newsItems.length} noticias recientes y ${forumTopics.length} temas activos en el foro ciudadano.`,
         }}
@@ -32,13 +32,13 @@ export default function CommunityScreen() {
       <Text style={styles.sectionTitle}>Secciones</Text>
       <View style={styles.links}>
         <NavRow
-          emoji="📰"
+          icon="newspaper"
           label={`Noticias (${newsItems.length})`}
           tint={theme.color}
           onPress={() => navigation.push('noticias', { tab: 'comunidad' })}
         />
         <NavRow
-          emoji="💬"
+          icon="chatbubbles"
           label={`Foro ciudadano (${forumTopics.length} temas)`}
           tint={theme.color}
           onPress={() => navigation.push('foro', { tab: 'comunidad' })}

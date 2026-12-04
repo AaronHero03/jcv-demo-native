@@ -26,7 +26,7 @@ describe('NewsScreen favorites', () => {
 
   it('passes itemType="news" when toggling a news favorite', async () => {
     await render(<NewsScreen />);
-    const stars = await waitFor(() => screen.getAllByText('☆'));
+    const stars = await waitFor(() => screen.getAllByLabelText('Guardar en favoritos'));
     await fireEvent.press(stars[0]);
 
     expect(mockToggleFavorite).toHaveBeenCalledWith('news-bienestar-2026', 'news');
