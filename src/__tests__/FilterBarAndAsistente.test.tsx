@@ -60,7 +60,19 @@ describe('FilterBar & AsistenteScreen', () => {
 
     await waitFor(() => {
       expect(screen.getByText('El 91.4% está satisfecho con su vida.')).toBeTruthy();
-      expect(screen.getByText('Fuentes: Q_6')).toBeTruthy();
+      expect(screen.getByText('Fuentes: Satisfacción con la vida')).toBeTruthy();
+    });
+
+    (askAssistant as jest.Mock).mockResolvedValueOnce({
+      answer: 'Solo puedo responder preguntas sobre la encuesta AMG 2026.',
+      sources: ['DOC-ALCANCE'],
+    });
+    await fireEvent.changeText(input, '¿Quién ganó el partido?');
+    await fireEvent.press(screen.getByText('Enviar'));
+
+    await waitFor(() => {
+      expect(screen.getByText('Solo puedo responder preguntas sobre la encuesta AMG 2026.')).toBeTruthy();
+      expect(screen.queryByText(/DOC-ALCANCE|Alcance del asistente/i)).toBeNull();
     });
 
     (askAssistant as jest.Mock).mockRejectedValueOnce(new AskError('rate_limited', 429));

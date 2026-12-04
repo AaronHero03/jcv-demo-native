@@ -54,6 +54,14 @@ describe('askClient & supabaseRest security', () => {
     expect(ok).toEqual({ answer: 'El 88.9% es feliz.', sources: ['Q_8'] });
   });
 
+  it('strips raw Markdown syntax and inline DOC-ALCANCE tags into clean plain text', () => {
+    const parsed = parseAskResponse({
+      answer: '## Resultados\n- **Satisfacción**: *91.4%* en `AMG 2026` [DOC-METODOLOGIA]\n* __Felicidad__: 88.9% [DOC-ALCANCE].',
+      sources: ['Q_6', 'Q_8'],
+    });
+    expect(parsed.answer).toBe('Resultados\n• Satisfacción: 91.4% en AMG 2026\n• Felicidad: 88.9%.');
+  });
+
   it('enforces HTTPS URLs (MASVS-NETWORK-1)', () => {
     expect(isAllowedUrl('https://qapbuyxcscminorcqlyw.supabase.co', false)).toBe(true);
     expect(isAllowedUrl('http://insecure.example.com', false)).toBe(false);

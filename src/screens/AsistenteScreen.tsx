@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -12,6 +13,7 @@ import {
 } from 'react-native';
 import { useNavigation, useRoute, type NavigationProp, type ParamListBase, type RouteProp } from '@react-navigation/native';
 import { useAppState } from '../context/AppStateContext';
+import { indicators } from '../data/indicators';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { resetToWelcome } from '../navigation/resetToWelcome';
 import { askAssistant, MAX_QUESTION_LENGTH, messageForAskError } from '../services/askClient';
@@ -30,6 +32,22 @@ const SUGGESTIONS = [
   '¿Cuántos jóvenes se sienten seguros en su escuela?',
   '¿Qué tan satisfechos están con lo que aprenden en la escuela?',
 ];
+
+const HIDDEN_SOURCES = new Set(['DOC-ALCANCE']);
+
+const DOC_SOURCE_LABELS: Record<string, string> = {
+  'DOC-METODOLOGIA': 'Ficha metodológica AMG 2026',
+};
+
+const INDICATOR_TITLES = new Map(indicators.map((ind) => [ind.id, ind.title]));
+
+function visibleSourceLabels(sources?: string[]): string[] {
+  if (!sources?.length) return [];
+  const labels = sources
+    .filter((id) => !HIDDEN_SOURCES.has(id.toUpperCase()))
+    .map((id) => DOC_SOURCE_LABELS[id] ?? INDICATOR_TITLES.get(id) ?? id);
+  return Array.from(new Set(labels));
+}
 
 let messageCounter = 0;
 const nextId = () => `m${Date.now()}-${messageCounter++}`;
@@ -85,7 +103,10 @@ export default function AsistenteScreen() {
     return (
       <View style={[styles.screen, styles.gate]}>
         <View style={[styles.intro, { borderColor: theme.color }]}>
-          <Text style={styles.introTitle}>🎙️ Asistente de datos JCV</Text>
+          <View style={styles.titleRow}>
+            <Ionicons name="sparkles" size={18} color={colors.navy} />
+            <Text style={styles.introTitle}>Asistente de datos JCV</Text>
+          </View>
           <Text style={styles.introText}>
             Inicia sesión para preguntarle al asistente sobre la encuesta Bienestar de Jóvenes AMG 2026.
           </Text>
@@ -115,14 +136,20 @@ export default function AsistenteScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={[styles.intro, { borderColor: theme.color }]}>
-          <Text style={styles.introTitle}>🎙️ Asistente de datos JCV</Text>
+          <View style={styles.titleRow}>
+            <Ionicons name="sparkles" size={18} color={colors.navy} />
+            <Text style={styles.introTitle}>Asistente de datos JCV</Text>
+          </View>
           <Text style={styles.introText}>
             Responde preguntas sobre la encuesta Bienestar de Jóvenes AMG 2026 citando sus fuentes. Si algo está fuera
             de la encuesta, te lo dirá.
           </Text>
-          <Text style={styles.privacy}>
-            🔒 No escribas datos personales. Tus preguntas no se guardan en el teléfono.
-          </Text>
+          <View style={styles.privacyRow}>
+            <Ionicons name="lock-closed" size={13} color={colors.muted} />
+            <Text style={styles.privacy}>
+              No escribas datos personales. Tus preguntas no se guardan en el teléfono.
+            </Text>
+          </View>
         </View>
 
         {messages.length === 0 && (
@@ -136,27 +163,35 @@ export default function AsistenteScreen() {
           </View>
         )}
 
-        {messages.map((m) => (
-          <View
-            key={m.id}
-            style={[
-              styles.bubble,
-              m.role === 'user' && [styles.userBubble, { backgroundColor: colors.navy }],
-              m.role === 'assistant' && styles.assistantBubble,
-              m.role === 'error' && styles.errorBubble,
-            ]}
-          >
-            {/* Texto plano siempre: selectable para copiar, sin enlaces automáticos (T6). */}
-            <Text selectable style={[styles.bubbleText, m.role === 'user' && styles.userText]}>
-              {m.role === 'error' ? `⚠️ ${m.text}` : m.text}
-            </Text>
-            {m.role === 'assistant' && (
-              <Text style={styles.sources}>
-                {m.sources && m.sources.length > 0 ? `Fuentes: ${m.sources.join(', ')}` : 'Sin fuentes citadas'}
-              </Text>
-            )}
-          </View>
-        ))}
+        {messages.map((m) => {
+          const sourceLabels = m.role === 'assistant' ? visibleSourceLabels(m.sources) : [];
+          return (
+            <View
+              key={m.id}
+              style={[
+                styles.bubble,
+                m.role === 'user' && [styles.userBubble, { backgroundColor: colors.navy }],
+                m.role === 'assistant' && styles.assistantBubble,
+                m.role === 'error' && styles.errorBubble,
+              ]}
+            >
+              {/* Texto plano siempre: selectable para copiar, sin enlaces automáticos (T6). */}
+              {m.role === 'error' ? (
+                <View style={styles.errorRow}>
+                  <Ionicons name="warning" size={16} color={colors.orange} style={{ marginTop: 2 }} />
+                  <Text selectable style={[styles.bubbleText, styles.flexText]}>{m.text}</Text>
+                </View>
+              ) : (
+                <Text selectable style={[styles.bubbleText, m.role === 'user' && styles.userText]}>
+                  {m.text}
+                </Text>
+              )}
+              {sourceLabels.length > 0 && (
+                <Text style={styles.sources}>Fuentes: {sourceLabels.join(' · ')}</Text>
+              )}
+            </View>
+          );
+        })}
 
         {sending && (
           <View style={[styles.bubble, styles.assistantBubble, styles.typing]}>
@@ -206,9 +241,13 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { padding: 16, gap: 10, paddingBottom: 24 },
   intro: { padding: 14, borderRadius: 16, backgroundColor: colors.white, borderWidth: 1, borderLeftWidth: 5, gap: 6 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   introTitle: { fontSize: 16, fontWeight: '800', color: colors.navy },
   introText: { fontSize: 13, color: colors.navy, lineHeight: 19 },
-  privacy: { fontSize: 12, color: colors.muted, fontWeight: '600' },
+  privacyRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  privacy: { flex: 1, fontSize: 12, color: colors.muted, fontWeight: '600' },
+  errorRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+  flexText: { flex: 1 },
   suggestions: { gap: 8 },
   suggestionsTitle: { fontSize: 12, fontWeight: '800', color: colors.muted, textTransform: 'uppercase' },
   suggestion: {

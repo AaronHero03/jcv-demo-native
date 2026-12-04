@@ -58,9 +58,29 @@ export function resolveAskUrl(): string | null {
   return __DEV__ ? DEV_LOCAL_ASK_URL : null;
 }
 
-/** Quita caracteres de control (excepto saltos de línea) para mostrar solo texto plano. */
+/** Limpia sintaxis Markdown cruda (**negritas**, encabezados, viñetas) y citas técnicas en línea para texto plano legible (T6). */
+export function cleanAssistantMarkdown(value: string): string {
+  return value
+    .replace(/\r\n?/g, '\n')
+    .replace(/\s*[\[(]\s*["']?DOC[-_ ]?(?:ALCANCE|METODOLOGIA)["']?\s*[\])]/gi, '')
+    .replace(/\bDOC[-_ ]?ALCANCE\b/gi, '')
+    .replace(/^[ \t]*#{1,6}[ \t]+/gm, '')
+    .replace(/^[ \t]*[-*•][ \t]+/gm, '• ')
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/__(.+?)__/g, '$1')
+    .replace(/(^|[^\w*])\*([^*\n]+)\*(?!\*)/g, '$1$2')
+    .replace(/(^|[^\w_])_([^_\n]+)_(?!_)/g, '$1$2')
+    .replace(/`([^`\n]+)`/g, '$1')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/ ([.,;:!?])/g, '$1')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+/** Quita caracteres de control (excepto saltos de línea) y Markdown crudo para mostrar texto plano. */
 function toPlainText(value: string, maxLength: number): string {
-  return value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, maxLength);
+  const sanitized = value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '');
+  return cleanAssistantMarkdown(sanitized).slice(0, maxLength);
 }
 
 /** Valida la forma de la respuesta; cualquier cosa inesperada se rechaza. */
