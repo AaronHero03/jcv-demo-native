@@ -46,3 +46,4 @@ supabase/.env*
 supabase/functions/.env*
 supabase/.temp/
 artifacts/
+evals/results.json
