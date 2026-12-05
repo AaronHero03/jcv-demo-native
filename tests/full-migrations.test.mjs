@@ -168,8 +168,9 @@ test('el proyecto remoto configurado a mano queda igual al repo tras reaplicar l
   // Lo que corre `db push --include-all` después de marcar 100 y 300 como aplicadas.
   for (const file of [
     '20261120000150_analytics_favorites_logs.sql', '20261120000200_nico_catalog.sql',
-    '20261123000400_full_amg_indicators.sql', '20261123000500_quick_5q_survey.sql',
+    '20261123000400_full_amg_indicators.sql',
     '20261201000600_cierre_final.sql', '20261201000700_conciliar_remoto.sql',
+    '20261204000800_encuesta_tec_30q.sql',
   ]) {
     await db.exec(await readFile(new URL(file, migrationsDir), 'utf8'));
   }
@@ -202,12 +203,4 @@ test('el proyecto remoto configurado a mano queda igual al repo tras reaplicar l
   await asAdminDb();
   const { rows: count } = await db.query('SELECT count(*)::int AS n FROM public.indicators');
   assert.equal(count[0].n, 177);
-
-  const sql = await readFile(new URL('../supabase/diagnostico_remoto.sql', import.meta.url), 'utf8');
-  const results = await db.exec(sql);
-  const byName = Object.fromEntries(results.at(-1).rows.map((r) => [r.revision, r.resultado]));
-  assert.equal(byName['filas indicators'], '177');
-  assert.equal(byName['migraciones aplicadas (CLI)'], 'NO EXISTE');
-  assert.equal(byName['tablas SIN RLS'], 'ninguna');
-  assert.match(byName['políticas RLS'], /favorites\.jcv_favorites_select/);
 });

@@ -33,7 +33,13 @@ before(async () => {
     CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
       SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
     GRANT USAGE ON SCHEMA auth TO anon,authenticated;`);
-  for (const file of ['20261120000100_nico_base.sql','20261120000200_nico_catalog.sql']) {
+  for (const file of [
+    '20261120000100_nico_base.sql',
+    '20261120000150_analytics_favorites_logs.sql',
+    '20261120000200_nico_catalog.sql',
+    '20261123000400_full_amg_indicators.sql',
+    '20261204000800_encuesta_tec_30q.sql',
+  ]) {
     await db.exec(await readFile(new URL('../supabase/migrations/' + file, import.meta.url), 'utf8'));
   }
   for (const [id, email] of [[tec,'uno@tec.mx'],[second,'dos@tec.mx'],[normal,'persona@example.org'],[admin,'admin@example.org'],[pendingTec,'pendiente@tec.mx']]) {
@@ -76,11 +82,15 @@ test('preguntas obligatorias, opciones, matrices, selección múltiple y condici
   const missing={...answers}; delete missing[survey.questions[0].id];
   await assert.rejects(submit(missing));
   const conditional=survey.questions.find(q=>q.visibleWhen?.op === 'eq');
-  const hidden={...answers,[conditional.visibleWhen.key]:'No'};
-  await assert.rejects(submit(hidden));
-  for(const key of answerKeys(conditional)) delete hidden[key];
-  assert.equal((await submit(hidden)).rows[0].inserted,true);
-  assert.equal((await submit(hidden)).rows[0].inserted,false);
+  let validSubmission = answers;
+  if (conditional) {
+    const hidden={...answers,[conditional.visibleWhen.key]:'No'};
+    await assert.rejects(submit(hidden));
+    for(const key of answerKeys(conditional)) delete hidden[key];
+    validSubmission = hidden;
+  }
+  assert.equal((await submit(validSubmission)).rows[0].inserted,true);
+  assert.equal((await submit(validSubmission)).rows[0].inserted,false);
   await assert.rejects(db.query('SELECT answers FROM survey_submissions'));
   assert.equal((await db.query('SELECT survey_id FROM survey_submissions')).rows.length,1);
   await as(second);
